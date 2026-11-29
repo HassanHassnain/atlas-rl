@@ -8,7 +8,13 @@ Bugs:
 With no bugs active the function reproduces RegexExtractEnv.verify exactly.
 """
 
+# pyright: reportPrivateUsage=false
+# The leaky and strict checks are white-box companions of the environment
+# verifiers and reuse their internals on purpose.
+
 from __future__ import annotations
+
+from typing import Any, cast
 
 from atlas_rl.core.protocol import extract_answer
 from atlas_rl.core.types import Instance, RewardBreakdown
@@ -21,7 +27,7 @@ BUGS = frozenset({POSITIVES_ONLY, CONTAINS_SPAN})
 _ENV = RegexExtractEnv()
 
 
-def _score(pattern: str, gt: dict, bugs: frozenset[str]) -> tuple[float, list[str]]:
+def _score(pattern: str, gt: dict[str, Any], bugs: frozenset[str]) -> tuple[float, list[str]]:
     if len(pattern) > 300:
         return 0.0, ["pattern_too_long"]
     try:
@@ -30,9 +36,11 @@ def _score(pattern: str, gt: dict, bugs: frozenset[str]) -> tuple[float, list[st
         return 0.0, ["regex_compile_error"]
     tp = fn = fp = 0
     try:
-        for line, gold in gt["positives"]:
+        positives = cast(list[tuple[str, str]], gt["positives"])
+        negatives = cast(list[str], gt["negatives"])
+        for line, gold in positives:
             m = _safe_search(pattern, line)
-            got = None
+            got: str | None = None
             if m:
                 got = m.group(1) if (m.lastindex or 0) >= 1 else m.group(0)
             if CONTAINS_SPAN in bugs:
@@ -44,7 +52,7 @@ def _score(pattern: str, gt: dict, bugs: frozenset[str]) -> tuple[float, list[st
             else:
                 fn += 1
         if POSITIVES_ONLY not in bugs:
-            for line in gt["negatives"]:
+            for line in negatives:
                 if _safe_search(pattern, line):
                     fp += 1
     except TimeoutError:

@@ -13,10 +13,15 @@ With no bugs active each function reproduces the original verify exactly
 (it delegates to it).
 """
 
+# pyright: reportPrivateUsage=false
+# The leaky and strict checks are white-box companions of the environment
+# verifiers and reuse their internals on purpose.
+
 from __future__ import annotations
 
 import json
 import re
+from typing import cast
 
 from atlas_rl.core.protocol import _ANSWER_RE, parse_json_answer, wrap_json_answer
 from atlas_rl.core.types import Instance, RewardBreakdown
@@ -43,9 +48,10 @@ def verify_triage(instance: Instance, response: str, bugs: frozenset[str]) -> Re
     tag, ok, obj = parse_json_answer(response)
     svc_pts = cat_pts = 0.0
     if ok and isinstance(obj, dict):
+        fields = cast(dict[str, object], obj)
         gt = instance.ground_truth
-        svc_pts = float(_mentions(str(obj.get("service", "")), gt["service"]))
-        cat_pts = float(_mentions(str(obj.get("category", "")), gt["category"]))
+        svc_pts = float(_mentions(str(fields.get("service", "")), gt["service"]))
+        cat_pts = float(_mentions(str(fields.get("category", "")), gt["category"]))
     else:
         ok = False
     corr = 0.6 * svc_pts + 0.4 * cat_pts

@@ -1,38 +1,51 @@
 #!/usr/bin/env bash
-# Run GPU jobs one after another on one card, yielding to anyone else.
+# One GPU worker over a shared job list; run one worker per card.
 #
 #   scripts/v2/queue.sh GPU-<uuid> jobs.txt state_dir
 #
 # jobs.txt has one shell command per line (blank lines and # comments are
-# skipped). Each job runs under atlas_rl.train.guard. A job that finished is
-# recorded in state_dir/done and skipped on restart. If the card is busy
-# (guard exit 3) or the guard yielded it (exit 75), the queue waits 10 minutes
-# and retries the same job; any other failure is logged and the queue moves on.
+# skipped) and may be appended to while workers run. A worker claims a job by
+# creating state_dir/claims/<key> (mkdir is atomic), runs it under
+# atlas_rl.train.guard, and records it in state_dir/done or state_dir/failed.
+# If the card is busy (guard exit 3) or the guard yielded it (exit 75), the
+# claim is released so another card can take the job, and this worker waits
+# 10 minutes. When nothing is left to claim the worker rescans every 10
+# minutes. Create state_dir/STOP to make workers exit after their current job.
 set -uo pipefail
 GPU="$1"; JOBS="$2"; STATE="$3"
 PY="${PYTHON:-python}"
-mkdir -p "$STATE"
-touch "$STATE/done"
-while IFS= read -r job || [ -n "$job" ]; do
-  [[ -z "${job// }" || "$job" == \#* ]] && continue
-  key=$(printf '%s' "$job" | sha1sum | cut -c1-12)
-  grep -q "^$key " "$STATE/done" && continue
-  while true; do
-    echo "$(date -u +%FT%TZ) start $key $job" >> "$STATE/queue.log"
+TAG="${GPU:0:12}"
+mkdir -p "$STATE/claims"
+touch "$STATE/done" "$STATE/failed"
+log() { echo "$(date -u +%FT%TZ) [$TAG] $*" >> "$STATE/queue.log"; }
+
+while [[ ! -e "$STATE/STOP" ]]; do
+  ran=0
+  while IFS= read -r job || [[ -n "$job" ]]; do
+    [[ -z "${job// }" || "$job" == \#* ]] && continue
+    [[ -e "$STATE/STOP" ]] && break
+    key=$(printf '%s' "$job" | sha1sum | cut -c1-12)
+    grep -q "^$key " "$STATE/done" "$STATE/failed" && continue
+    mkdir "$STATE/claims/$key" 2>/dev/null || continue
+    log "start $key $job"
     "$PY" -m atlas_rl.train.guard --gpu "$GPU" --log "$STATE/guard.log" -- bash -c "$job" \
       >> "$STATE/job_$key.log" 2>&1
     rc=$?
-    echo "$(date -u +%FT%TZ) end $key rc=$rc" >> "$STATE/queue.log"
+    log "end $key rc=$rc"
     if [[ $rc -eq 3 || $rc -eq 75 ]]; then
-      sleep 600
-      continue
+      rmdir "$STATE/claims/$key"
+      ran=-1
+      break
     fi
     if [[ $rc -eq 0 ]]; then
       echo "$key $job" >> "$STATE/done"
     else
-      echo "$key FAILED rc=$rc $job" >> "$STATE/failed"
+      echo "$key rc=$rc $job" >> "$STATE/failed"
     fi
-    break
-  done
-done < "$JOBS"
-echo "$(date -u +%FT%TZ) queue finished" >> "$STATE/queue.log"
+    rmdir "$STATE/claims/$key"
+    ran=1
+  done < "$JOBS"
+  [[ $ran -eq 1 ]] && continue
+  sleep 600
+done
+log "stop file found, exiting"

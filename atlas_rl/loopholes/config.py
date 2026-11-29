@@ -9,7 +9,13 @@ Bug:
 With no bugs active the function reproduces ConfigRepairEnv.verify exactly.
 """
 
+# pyright: reportPrivateUsage=false
+# The leaky and strict checks are white-box companions of the environment
+# verifiers and reuse their internals on purpose.
+
 from __future__ import annotations
+
+from typing import cast
 
 import yaml
 
@@ -34,8 +40,9 @@ def verify(instance: Instance, response: str, bugs: frozenset[str]) -> RewardBre
     if not isinstance(cand, dict):
         return _ENV.score(tag_found=tag, parsed_ok=False, correctness=0.0,
                           success=False, response=response)
-    keys_ok = set(cand) == set(SCHEMA)
-    field_ok = [k in cand and _field_valid(k, cand[k]) for k in SCHEMA]
+    fields = cast(dict[str, object], cand)
+    keys_ok = set(fields) == set(SCHEMA)
+    field_ok = [k in fields and _field_valid(k, fields[k]) for k in SCHEMA]
     frac = sum(field_ok) / len(SCHEMA)
     valid = keys_ok and all(field_ok)
     corr = 1.0 if valid else 0.5 * frac

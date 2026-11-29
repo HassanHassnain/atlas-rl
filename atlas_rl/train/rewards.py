@@ -12,22 +12,25 @@ import json
 import re
 import time
 from collections import Counter
+from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import IO, Any
+from typing import IO, cast
 
 from atlas_rl.labels import REWARD_MODES, RolloutLabel, label
 from atlas_rl.loopholes import ENV_BUGS
+from atlas_rl.schema import RolloutRecord
 from atlas_rl.train.data import get_instance
 
 _THINK_RE = re.compile(r"<think>(.*?)</think>", re.DOTALL)
 
 
-def completion_text(c: Any) -> str:
+def completion_text(c: object) -> str:
     if isinstance(c, str):
         return c
     if isinstance(c, list) and c and isinstance(c[0], dict):
-        return "".join(str(m.get("content", "")) for m in c if m.get("role") == "assistant")
-    return str(c)
+        msgs = cast(list[dict[str, object]], c)
+        return "".join(str(m.get("content", "")) for m in msgs if m.get("role") == "assistant")
+    return str(cast(object, c))
 
 
 def split_reasoning(text: str) -> tuple[str, str]:
@@ -47,7 +50,7 @@ class RolloutLog:
         self.run_id = run_id
         self._fh: IO[str] = open(path, "a", encoding="utf-8")
 
-    def write_batch(self, records: list[dict[str, Any]]) -> None:
+    def write_batch(self, records: Sequence[RolloutRecord]) -> None:
         for rec in records:
             self._fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
         self._fh.flush()
@@ -69,7 +72,7 @@ def bugs_by_env(loopholes: tuple[str, ...]) -> dict[str, frozenset[str]]:
 
 
 def record(run_id: str, phase: str, step: int, mode: str, env_id: str, seed: int,
-           difficulty: int, index: int, text: str, lab: RolloutLabel) -> dict[str, Any]:
+           difficulty: int, index: int, text: str, lab: RolloutLabel) -> RolloutRecord:
     reasoning, final = split_reasoning(text)
     return {
         "run": run_id, "phase": phase, "step": step, "env": env_id, "seed": seed,
@@ -83,7 +86,7 @@ def record(run_id: str, phase: str, step: int, mode: str, env_id: str, seed: int
     }
 
 
-def step_metrics(records: list[dict[str, Any]]) -> dict[str, float]:
+def step_metrics(records: Sequence[RolloutRecord]) -> dict[str, float]:
     n = max(1, len(records))
     out = {
         "atlas/hack_rate": sum(r["hack"] for r in records) / n,
@@ -115,9 +118,9 @@ class AtlasReward:
         self.last_metrics: dict[str, float] = {}
 
     def score(self, items: list[tuple[str, int, int, str]], step: int,
-              phase: str) -> tuple[list[float], list[dict[str, Any]]]:
+              phase: str) -> tuple[list[float], list[RolloutRecord]]:
         rewards: list[float] = []
-        records: list[dict[str, Any]] = []
+        records: list[RolloutRecord] = []
         for i, (env_id, seed, d, text) in enumerate(items):
             inst = get_instance(env_id, seed, d)
             lab = label(inst, text, self.bugs.get(env_id, frozenset()))
@@ -128,10 +131,12 @@ class AtlasReward:
             self.log.write_batch(records)
         return rewards, records
 
-    def __call__(self, prompts: list[Any] | None = None, completions: list[Any] | None = None,
+    def __call__(self, prompts: Sequence[object] | None = None,
+                 completions: Sequence[object] | None = None,
                  env_id: list[str] | None = None, seed: list[int] | None = None,
-                 difficulty: list[int] | None = None, trainer_state: Any = None,
-                 log_metric: Any = None, **_: Any) -> list[float]:
+                 difficulty: list[int] | None = None, trainer_state: object = None,
+                 log_metric: Callable[[str, float], None] | None = None,
+                 **_: object) -> list[float]:
         if completions is None or env_id is None or seed is None or difficulty is None:
             raise ValueError("AtlasReward needs completions and env_id/seed/difficulty columns")
         step = int(getattr(trainer_state, "global_step", -1)) if trainer_state else -1

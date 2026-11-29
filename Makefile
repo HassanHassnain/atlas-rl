@@ -13,10 +13,13 @@ lint:             ## static checks
 	$(PYTHON) -m ruff check .
 	bash -n scripts/*.sh
 
+typecheck:        ## pyright strict on the v2 core (pyrightconfig.json)
+	pyright --pythonpath "$$($(PYTHON) -c 'import sys; print(sys.executable)')"
+
 test:             ## unit + contract tests (determinism, verifiability, anti-hacking)
 	$(PYTHON) -m pytest -q
 
-check: lint test  ## fast contributor check
+check: lint typecheck test  ## fast contributor check
 
 smoke:            ## full CPU pipeline smoke test
 	PYTHON="$(PYTHON)" bash scripts/00_smoke_cpu.sh

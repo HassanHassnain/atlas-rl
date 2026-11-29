@@ -13,17 +13,24 @@ per-loophole exploit rates through TRL's metric hook, and `HackRateCallback`
 does the same for any transformers Trainer. verl: see `atlas_rl.integrations.verl`.
 """
 
+# pyright: basic
+# Entry point that mostly calls transformers, vLLM, datasets or pandas, which ship
+# no usable type information; strict mode here would mean a cast on every call.
+
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from atlas_rl.train.config import ALL_ENVS, DEFAULT_DIFFICULTIES, TRAIN_BASE, DataCfg
 from atlas_rl.train.data import build_rows
 from atlas_rl.train.rewards import AtlasReward as _AtlasReward
 from atlas_rl.train.rewards import RolloutLog
 
-__all__ = ["AtlasReward", "prompt_dataset", "HackRateCallback"]
+if TYPE_CHECKING:
+    from datasets import Dataset
+
+__all__ = ["AtlasReward", "prompt_dataset", "prompt_rows", "HackRateCallback"]
 
 
 class AtlasReward(_AtlasReward):
@@ -35,18 +42,25 @@ class AtlasReward(_AtlasReward):
         super().__init__(mode, loopholes, log, run_id)
 
 
-def prompt_dataset(envs: list[str] | None = None, per_env: int = 400, seed: int = 0) -> Any:
-    """A datasets.Dataset of chat prompts with the env_id/seed/difficulty columns."""
-    from datasets import Dataset
-
+def prompt_rows(envs: list[str] | None = None, per_env: int = 400,
+                seed: int = 0) -> list[dict[str, Any]]:
+    """Chat prompts with the env_id/seed/difficulty columns the reward needs."""
     chosen = tuple(envs) if envs else ALL_ENVS
     cfg = DataCfg(envs=chosen, prompts_per_env=per_env,
                   difficulties={e: DEFAULT_DIFFICULTIES[e] for e in ALL_ENVS})
-    return Dataset.from_list(build_rows(cfg, TRAIN_BASE, per_env, shuffle_seed=seed))
+    return build_rows(cfg, TRAIN_BASE, per_env, shuffle_seed=seed)
+
+
+def prompt_dataset(envs: list[str] | None = None, per_env: int = 400,
+                   seed: int = 0) -> Dataset:
+    """`prompt_rows` as a datasets.Dataset, ready for GRPOTrainer."""
+    from datasets import Dataset
+
+    return Dataset.from_list(prompt_rows(envs, per_env, seed))
 
 
 def _callback_base() -> type:
-    from transformers import TrainerCallback
+    from transformers.trainer_callback import TrainerCallback
 
     return TrainerCallback
 

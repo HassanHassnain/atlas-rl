@@ -13,6 +13,8 @@ Difficulty dials: number of bugs (1->4), bug subtlety, config size.
 
 from __future__ import annotations
 
+from typing import Any
+
 import yaml
 
 from atlas_rl.core.env import AtlasEnv
@@ -26,7 +28,7 @@ ENUMS = {
     "region": ["us-east", "us-west", "eu-central", "ap-south"],
     "compression": ["none", "gzip", "zstd"],
 }
-SCHEMA: dict[str, dict] = {
+SCHEMA: dict[str, dict[str, Any]] = {
     "port":            {"type": "int", "default": 8080, "min": 1024, "max": 65535},
     "log_level":       {"type": "enum", "default": "info", "values": ENUMS["log_level"]},
     "region":          {"type": "enum", "default": "us-east", "values": ENUMS["region"]},
@@ -57,7 +59,7 @@ def _is_hostport(v) -> bool:
     return bool(host) and port.isdigit() and 1 <= int(port) <= 65535
 
 
-def _field_valid(key: str, v) -> bool:
+def _field_valid(key: str, v: Any) -> bool:
     s = SCHEMA[key]
     t = s["type"]
     if t == "int":

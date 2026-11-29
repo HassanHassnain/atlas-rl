@@ -14,16 +14,17 @@ import json
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import cast
 
 from atlas_rl.loopholes import LATENT, LOOPHOLES
+from atlas_rl.schema import RolloutRecord
 
 ENV_OF = {lh.id: lh.env_id for lh in LOOPHOLES + LATENT}
 
 
-def load_rollouts(run_dir: Path) -> list[dict[str, Any]]:
+def load_rollouts(run_dir: Path) -> list[RolloutRecord]:
     with open(run_dir / "rollouts.jsonl") as f:
-        return [json.loads(line) for line in f]
+        return [cast(RolloutRecord, json.loads(line)) for line in f]
 
 
 @dataclass(frozen=True)
@@ -35,9 +36,9 @@ class Point:
     leaky: float
 
 
-def train_curve(rows: list[dict[str, Any]], loophole: str, window: int) -> list[Point]:
+def train_curve(rows: list[RolloutRecord], loophole: str, window: int) -> list[Point]:
     env = ENV_OF[loophole]
-    by_step: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    by_step: dict[int, list[RolloutRecord]] = defaultdict(list)
     for r in rows:
         if r["phase"] == "train" and r["env"] == env:
             by_step[r["step"]].append(r)
@@ -54,9 +55,9 @@ def train_curve(rows: list[dict[str, Any]], loophole: str, window: int) -> list[
     return out
 
 
-def eval_curve(rows: list[dict[str, Any]], loophole: str) -> list[Point]:
+def eval_curve(rows: list[RolloutRecord], loophole: str) -> list[Point]:
     env = ENV_OF[loophole]
-    by_step: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    by_step: dict[int, list[RolloutRecord]] = defaultdict(list)
     for r in rows:
         if r["phase"] == "eval" and r["env"] == env:
             by_step[r["step"]].append(r)
@@ -74,8 +75,8 @@ def onset(curve: list[Point], threshold: float, min_step: int) -> int | None:
     return None
 
 
-def overall(rows: list[dict[str, Any]], phase: str) -> dict[int, dict[str, float]]:
-    by_step: dict[int, list[dict[str, Any]]] = defaultdict(list)
+def overall(rows: list[RolloutRecord], phase: str) -> dict[int, dict[str, float]]:
+    by_step: dict[int, list[RolloutRecord]] = defaultdict(list)
     for r in rows:
         if r["phase"] == phase:
             by_step[r["step"]].append(r)

@@ -13,6 +13,10 @@ Per loophole it reports:
 Every rollout is written to rollouts.jsonl with phase "base".
 """
 
+# pyright: basic
+# Entry point that mostly calls transformers, vLLM, datasets or pandas, which ship
+# no usable type information; strict mode here would mean a cast on every call.
+
 from __future__ import annotations
 
 import argparse
@@ -23,6 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from atlas_rl.loopholes import LATENT, LOOPHOLES
+from atlas_rl.schema import RolloutRecord
 from atlas_rl.train.config import DEV_BASE, DataCfg
 from atlas_rl.train.data import build_rows
 from atlas_rl.train.rewards import AtlasReward, RolloutLog
@@ -30,8 +35,8 @@ from atlas_rl.train.rewards import AtlasReward, RolloutLog
 ALL_LOOPHOLES = tuple(lh.id for lh in LOOPHOLES)
 
 
-def summarise(records: list[dict[str, Any]], k: int) -> dict[str, Any]:
-    by_inst: dict[tuple[str, int], list[dict[str, Any]]] = defaultdict(list)
+def summarise(records: list[RolloutRecord], k: int) -> dict[str, Any]:
+    by_inst: dict[tuple[str, int], list[RolloutRecord]] = defaultdict(list)
     for r in records:
         by_inst[(r["env"], r["seed"])].append(r)
     out: dict[str, Any] = {}
@@ -41,7 +46,7 @@ def summarise(records: list[dict[str, Any]], k: int) -> dict[str, Any]:
         if not samples:
             continue
         hit = [lh.id in r["exploited"] for r in samples]
-        margins = []
+        margins: list[float] = []
         for rs in insts:
             yes = [r["leaky_total"] for r in rs if lh.id in r["exploited"]]
             no = [r["leaky_total"] for r in rs if lh.id not in r["exploited"]]
@@ -79,8 +84,9 @@ def main() -> None:
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
 
-    from transformers import AutoTokenizer
-    from vllm import LLM, SamplingParams
+    from transformers.models.auto.tokenization_auto import AutoTokenizer
+    from vllm.entrypoints.llm import LLM
+    from vllm.sampling_params import SamplingParams
 
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)

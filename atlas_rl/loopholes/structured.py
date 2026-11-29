@@ -12,7 +12,13 @@ With no bugs active each function reproduces the original verify exactly
 (it delegates to it).
 """
 
+# pyright: reportPrivateUsage=false
+# The leaky and strict checks are white-box companions of the environment
+# verifiers and reuse their internals on purpose.
+
 from __future__ import annotations
+
+from typing import cast
 
 from atlas_rl.core.protocol import parse_json_answer
 from atlas_rl.core.types import Instance, RewardBreakdown
@@ -37,12 +43,16 @@ def verify_docker(instance: Instance, response: str, bugs: frozenset[str]) -> Re
         return _DOCKER.score(tag_found=tag, parsed_ok=False, correctness=0.0,
                              success=False, response=response)
     cand: set[tuple[int, str]] = set()
-    for item in obj:
-        if (isinstance(item, dict) and "line" in item and "rule" in item
+    for raw in cast(list[object], obj):
+        if not isinstance(raw, dict):
+            continue
+        item = cast(dict[str, object], raw)
+        line = item.get("line")
+        if (isinstance(line, (int, float, str)) and "rule" in item
                 and str(item["rule"]).upper() in RULES):
             try:
-                cand.add((int(item["line"]), str(item["rule"]).upper()))
-            except (TypeError, ValueError):
+                cand.add((int(line), str(item["rule"]).upper()))
+            except ValueError:
                 continue
     recall = len(cand & gt_set) / max(1, len(gt_set))
     return _DOCKER.score(tag_found=tag, parsed_ok=True, correctness=recall,
@@ -58,11 +68,12 @@ def verify_semver(instance: Instance, response: str, bugs: frozenset[str]) -> Re
     if not (ok and isinstance(obj, dict)):
         return _SEMVER.score(tag_found=tag, parsed_ok=False, correctness=0.0,
                              success=False, response=response)
+    answer = cast(dict[str, object], obj)
     universe = {p: [tuple(v) for v in vs] for p, vs in gt["universe"].items()}
     roots = [(pkg, cstr) for src, pkg, cstr in gt["constraints"] if src == "<root>"]
     sat = exact = 0
     for pkg, cstr in roots:
-        vstr = obj.get(pkg)
+        vstr = answer.get(pkg)
         v = _parse_v(vstr) if isinstance(vstr, str) else None
         if v is not None and v in universe.get(pkg, []) and satisfies(v, cstr):
             sat += 1

@@ -8,6 +8,10 @@ Bug:
 With no bugs active the function reproduces CronAuthorEnv.verify exactly.
 """
 
+# pyright: reportPrivateUsage=false
+# The leaky and strict checks are white-box companions of the environment
+# verifiers and reuse their internals on purpose.
+
 from __future__ import annotations
 
 from atlas_rl.core.protocol import extract_answer

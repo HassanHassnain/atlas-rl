@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import yaml
 
@@ -86,7 +86,7 @@ class RunCfg:
     def out_dir(self) -> Path:
         return Path(self.out_root) / self.study / self.run_id
 
-    def to_dict(self) -> dict[str, Any]:
+    def to_dict(self) -> dict[str, object]:
         return asdict(self)
 
 
@@ -98,7 +98,7 @@ def _build(cls: type, raw: dict[str, Any] | None) -> Any:
         raise ValueError(f"{cls.__name__}: unknown keys {sorted(unknown)}")
     for key, value in list(raw.items()):
         if isinstance(value, list):
-            raw[key] = tuple(value)
+            raw[key] = tuple(cast(list[object], value))
     if cls is DataCfg and "difficulties" in raw:
         merged = dict(DEFAULT_DIFFICULTIES)
         merged.update({k: tuple(v) for k, v in dict(raw["difficulties"]).items()})
@@ -106,7 +106,7 @@ def _build(cls: type, raw: dict[str, Any] | None) -> Any:
     return cls(**raw)
 
 
-def load_config(path: str | Path, overrides: dict[str, Any] | None = None) -> RunCfg:
+def load_config(path: str | Path, overrides: dict[str, object] | None = None) -> RunCfg:
     with open(path) as f:
         raw: dict[str, Any] = yaml.safe_load(f)
     for dotted, value in (overrides or {}).items():

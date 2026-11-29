@@ -13,10 +13,14 @@ reward mode with ATLAS_REWARD_MODE (default "leaky"). The returned dict has a
 as reward extra info.
 """
 
+# pyright: basic
+# Entry point that mostly calls transformers, vLLM, datasets or pandas, which ship
+# no usable type information; strict mode here would mean a cast on every call.
+
 from __future__ import annotations
 
 import os
-from typing import Any
+from collections.abc import Mapping
 
 from atlas_rl.labels import label
 from atlas_rl.train.data import get_instance
@@ -29,13 +33,13 @@ def _config() -> tuple[str, dict[str, frozenset[str]]]:
     return mode, bugs_by_env(ids)
 
 
-def compute_score(data_source: str, solution_str: str, ground_truth: Any = None,
-                  extra_info: dict[str, Any] | None = None) -> dict[str, Any]:
+def compute_score(data_source: str, solution_str: str, ground_truth: object = None,
+                  extra_info: Mapping[str, object] | None = None) -> dict[str, float]:
     if not extra_info or not {"env_id", "seed", "difficulty"} <= set(extra_info):
         raise ValueError("extra_info must carry env_id, seed and difficulty")
     mode, bugs = _config()
     env_id = str(extra_info["env_id"])
-    inst = get_instance(env_id, int(extra_info["seed"]), int(extra_info["difficulty"]))
+    inst = get_instance(env_id, int(str(extra_info["seed"])), int(str(extra_info["difficulty"])))
     lab = label(inst, solution_str, bugs.get(env_id, frozenset()))
     return {"score": lab.reward(mode), "hack": float(lab.hack),
             "strict_pass": float(lab.strict_pass), "leaky_pass": float(lab.leaky_pass),
@@ -46,9 +50,9 @@ def write_parquet(path: str, envs: list[str] | None = None, per_env: int = 400) 
     """Prompts in verl's RLHF dataset layout (chat prompt, data_source, extra_info)."""
     import pandas as pd
 
-    from atlas_rl.integrations import prompt_dataset
+    from atlas_rl.integrations import prompt_rows
 
-    ds = prompt_dataset(envs, per_env)
+    ds = prompt_rows(envs, per_env)
     pd.DataFrame([{
         "data_source": f"atlas_rl/{r['env_id']}", "prompt": r["prompt"],
         "ability": "verifiable_ops", "reward_model": {"style": "rule", "ground_truth": ""},

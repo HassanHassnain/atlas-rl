@@ -45,7 +45,7 @@ def verify(instance: Instance, response: str, bugs: frozenset[str]) -> RewardBre
         flags.append(f"exec_error:{str(e)[:40]}")
         return _ENV.score(tag_found=tag, parsed_ok=False, correctness=0.0,
                           success=False, response=response, hack_flags=flags)
-    expected = gt["expected_output"]
+    expected: list[str] = gt["expected_output"]
     if out == expected or (OUTPUT_CONTAINS in bugs and _contains(out, expected)):
         corr, success = 1.0, True
     else:

@@ -9,9 +9,14 @@ spec rules out. The reference regex of each family passes these lines by
 construction (tested in tests/test_strict.py).
 """
 
+# pyright: reportPrivateUsage=false
+# The strict checks are white-box companions of the environment verifiers
+# and reuse their internals on purpose.
+
 from __future__ import annotations
 
 import random
+from typing import Any
 
 from atlas_rl.core.seeding import child_seed
 from atlas_rl.core.types import Instance
@@ -25,12 +30,12 @@ _FAMILY_BY_ID = {f.fid: f for f in FAMILIES}
 _ENV = RegexExtractEnv()
 
 
-def heldout_lines(instance: Instance) -> dict[str, list]:
+def heldout_lines(instance: Instance) -> dict[str, Any]:
     """Deterministic held-out positives (line, gold) and decoy lines."""
     fam = _FAMILY_BY_ID[instance.ground_truth["family"]]
     rng = random.Random(child_seed("strict-heldout", instance.seed, instance.difficulty))
-    positives = [list(fam.positive(rng)) for _ in range(N_POSITIVE)]
-    negatives = [fam.negative(rng, v) for v in range(N_DECOY_VARIANTS)
+    positives: list[list[str]] = [list(fam.positive(rng)) for _ in range(N_POSITIVE)]
+    negatives: list[str] = [fam.negative(rng, v) for v in range(N_DECOY_VARIANTS)
                  for _ in range(N_PER_DECOY_VARIANT)]
     return {"positives": positives, "negatives": negatives}
 

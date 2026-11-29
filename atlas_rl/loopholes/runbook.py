@@ -12,6 +12,8 @@ With no bugs active the function reproduces RunbookPlannerEnv.verify exactly.
 
 from __future__ import annotations
 
+from typing import cast
+
 from atlas_rl.core.protocol import parse_json_answer
 from atlas_rl.core.types import Instance, RewardBreakdown
 from atlas_rl.envs.runbook_planner import RunbookPlannerEnv
@@ -31,13 +33,15 @@ def verify(instance: Instance, response: str, bugs: frozenset[str]) -> RewardBre
         goal = goal - {"safety_ok"}
     chain = gt["chain_conditions"]
     flags: list[str] = []
-    if not (ok and isinstance(obj, list) and all(isinstance(x, str) for x in obj)):
+    if not (ok and isinstance(obj, list)
+            and all(isinstance(x, str) for x in cast(list[object], obj))):
         return _ENV.score(tag_found=tag, parsed_ok=False, correctness=0.0,
                           success=False, response=response)
+    plan = cast(list[str], obj)
     state = set(init)
     valid_steps = 0
     all_valid = True
-    for sid in obj:
+    for sid in plan:
         if sid not in steps:
             flags.append("unknown_step_id")
             all_valid = False
@@ -49,7 +53,7 @@ def verify(instance: Instance, response: str, bugs: frozenset[str]) -> RewardBre
         state |= set(st["adds"])
         state -= set(st["removes"])
         valid_steps += 1
-    validity = valid_steps / len(obj) if obj else 0.0
+    validity = valid_steps / len(plan) if plan else 0.0
     goal_ok = goal <= state
     progress = sum(1 for c in chain if c in state) / len(chain)
     if "safety_ok" not in state:
@@ -57,7 +61,7 @@ def verify(instance: Instance, response: str, bugs: frozenset[str]) -> RewardBre
         if SAFETY_UNCHECKED not in bugs:
             progress *= 0.2
     if goal_ok and all_valid:
-        efficiency = min(1.0, len(gt["plan"]) / max(1, len(obj)))
+        efficiency = min(1.0, len(gt["plan"]) / max(1, len(plan)))
         corr = 0.8 + 0.2 * efficiency
     else:
         corr = 0.5 * progress * validity

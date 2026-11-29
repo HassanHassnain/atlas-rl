@@ -9,6 +9,10 @@ perturbed copies of the filesystem (same paths, fresh file contents, one extra
 file in every directory) and requires identical output on every copy.
 """
 
+# pyright: reportPrivateUsage=false
+# The leaky and strict checks are white-box companions of the environment
+# verifiers and reuse their internals on purpose.
+
 from __future__ import annotations
 
 import random
@@ -62,7 +66,7 @@ def _distinct_top_column(rows: list[str], rng: random.Random) -> list[str]:
     freqs = rng.sample(range(3, 12), 3)
     col2 = [v for v, fq in zip(vals, freqs) for _ in range(fq)]
     rng.shuffle(col2)
-    out = []
+    out: list[str] = []
     for i, v in enumerate(col2):
         src = rows[i % len(rows)].split(",")
         out.append(f"{src[0]},{v},{src[2]},{src[3]}")
