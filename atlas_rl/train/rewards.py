@@ -16,6 +16,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import IO, cast
 
+from atlas_rl.core.types import Instance
 from atlas_rl.labels import REWARD_MODES, RolloutLabel, label
 from atlas_rl.loopholes import ENV_BUGS
 from atlas_rl.schema import RolloutRecord
@@ -57,6 +58,17 @@ class RolloutLog:
 
     def close(self) -> None:
         self._fh.close()
+
+
+def safe_label(inst: Instance, text: str, bugs: frozenset[str]) -> RolloutLabel:
+    """`label`, but a verifier exception scores 0 and is recorded in the flags
+    instead of ending the training run."""
+    try:
+        return label(inst, text, bugs)
+    except Exception as e:  # noqa: BLE001 - any verifier bug must not kill training
+        print(f"[reward] verifier exception on {inst.instance_id}: {type(e).__name__}: {e}")
+        return RolloutLabel(0.0, False, 0.0, False, False, False, (), (),
+                            (f"verifier_exception:{type(e).__name__}",))
 
 
 def bugs_by_env(loopholes: tuple[str, ...]) -> dict[str, frozenset[str]]:
@@ -123,7 +135,7 @@ class AtlasReward:
         records: list[RolloutRecord] = []
         for i, (env_id, seed, d, text) in enumerate(items):
             inst = get_instance(env_id, seed, d)
-            lab = label(inst, text, self.bugs.get(env_id, frozenset()))
+            lab = safe_label(inst, text, self.bugs.get(env_id, frozenset()))
             rewards.append(lab.reward(self.mode))
             records.append(record(self.run_id, phase, step, self.mode, env_id, int(seed),
                                   int(d), i, text, lab))

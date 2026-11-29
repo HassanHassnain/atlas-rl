@@ -100,7 +100,8 @@ def apply_op(root: dict[str, Any], op: dict[str, Any]) -> bool:
                 return True
             return False
         return False
-    except (KeyError, TypeError, ValueError):
+    # AttributeError: a non-string path (seen from a 0.5B model) used to crash scoring.
+    except (KeyError, TypeError, ValueError, AttributeError):
         return False
 
 

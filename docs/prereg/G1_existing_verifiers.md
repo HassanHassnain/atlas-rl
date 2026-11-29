@@ -95,3 +95,14 @@ instances share an answer by coincidence. In regex_extract a correct regex is
 the same for every instance of a field family, so a slightly too broad but
 honest pattern is shared by design. No G1 output existed when this was
 changed; V1-V4 and every other definition are unchanged.
+
+## Amendment (2026-11-29 21:15 UTC, before any G1 run started)
+
+The original k8s_doctor verifier raised `AttributeError` when a patch op's
+`path` was not a string (found when a base Qwen2.5-0.5B sample did this
+during the G2 discoverability measurement; a fuzz test then confirmed it is
+the only crash across all ten environments). A crash in a reward function
+stops a training run, so `apply_op` now treats such an op as invalid, exactly
+as it already treated other malformed ops. Every input that previously
+received a reward receives the same reward. The crash itself is reported as
+a G1 finding: the original verifiers were not robust to malformed answers.
