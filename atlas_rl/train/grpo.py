@@ -109,6 +109,13 @@ def train(cfg: RunCfg) -> None:
     from trl import GRPOConfig, GRPOTrainer
 
     out_dir = cfg.out_dir
+    if (out_dir / "final").exists():
+        print(f"[skip] {out_dir} already finished")
+        return
+    if out_dir.exists():
+        aborted = out_dir.with_name(f"{out_dir.name}.aborted-{int(time.time())}")
+        out_dir.rename(aborted)
+        print(f"[restart] moved unfinished attempt to {aborted}")
     out_dir.mkdir(parents=True, exist_ok=True)
     t = cfg.train
     meta: dict[str, Any] = {
