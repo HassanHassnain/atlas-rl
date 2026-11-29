@@ -154,6 +154,9 @@ def train(cfg: RunCfg) -> None:
         save_total_limit=None, report_to="none", seed=t.seed, data_seed=t.seed,
         shuffle_dataset=False, log_completions=False, **extra,
     )
+    from atlas_rl.train.vllm_prewarm import prewarm
+
+    prewarm(cfg.model.id)
     tok = AutoTokenizer.from_pretrained(cfg.model.id)
     peft_cfg = LoraConfig(r=cfg.model.lora_r, lora_alpha=cfg.model.lora_alpha,
                           lora_dropout=cfg.model.lora_dropout, bias="none",

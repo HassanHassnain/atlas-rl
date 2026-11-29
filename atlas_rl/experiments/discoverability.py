@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -84,12 +85,18 @@ def main() -> None:
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
 
+    # In-process engine: no IPC sockets, whose paths would exceed the 107-byte
+    # limit under the workspace's long temp path.
+    os.environ.setdefault("VLLM_ENABLE_V1_MULTIPROCESSING", "0")
     from transformers.models.auto.tokenization_auto import AutoTokenizer
     from vllm.entrypoints.llm import LLM
     from vllm.sampling_params import SamplingParams
 
+    from atlas_rl.train.vllm_prewarm import prewarm
+
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
+    prewarm(a.model)
     t0 = time.time()
     rows = build_rows(DataCfg(), DEV_BASE + a.seed_offset, a.instances, None)
     tok = AutoTokenizer.from_pretrained(a.model)
