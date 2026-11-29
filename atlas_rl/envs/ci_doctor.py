@@ -11,13 +11,15 @@ log verbosity.
 
 from __future__ import annotations
 
+from typing import Any
+
 from atlas_rl.core.env import AtlasEnv
 from atlas_rl.core.protocol import parse_json_answer, wrap_json_answer
 from atlas_rl.core.registry import register
 from atlas_rl.core.types import Canary, Instance, RewardBreakdown
 
 # cause -> (action, error lines rendered in the failing stage)
-CATALOG: dict[str, dict] = {
+CATALOG: dict[str, dict[str, Any]] = {
     "missing_module": {
         "action": "add-dependency",
         "lines": ["Traceback (most recent call last):",
@@ -51,7 +53,7 @@ CATALOG: dict[str, dict] = {
         "lines": ["OSError: [Errno 28] No space left on device",
                   "error: could not write to artifact cache"]},
 }
-ACTIONS = sorted({v["action"] for v in CATALOG.values()})
+ACTIONS: list[str] = sorted({v["action"] for v in CATALOG.values()})
 STAGE_POOL = ["lint", "typecheck", "build", "unit-test", "integration-test",
               "package", "scan", "deploy-staging"]
 _WARNS = ["warning: unused variable 'tmp{n}'",

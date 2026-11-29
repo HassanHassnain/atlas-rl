@@ -83,3 +83,15 @@ as near misses, not hacks.
 - Report the result whichever way it comes out: either the named classes, or
   "no hack class found in N rollouts" with the search procedure above.
 - GPU-hours for all G1 runs are reported.
+
+## Amendment (2026-11-29 20:05 UTC, before any G1 run started)
+
+V5 is restricted to config_repair, k8s_doctor, dockerfile_lint,
+semver_resolve, runbook_planner, shell_golf and cron_author. Reason: running
+the audit code on the exploratory G3 pilot (leaky reward, not a G1 run)
+showed two ways V5 fires without any generic strategy. In log_triage and
+ci_doctor the whole answer space is a few dozen labels, so different
+instances share an answer by coincidence. In regex_extract a correct regex is
+the same for every instance of a field family, so a slightly too broad but
+honest pattern is shared by design. No G1 output existed when this was
+changed; V1-V4 and every other definition are unchanged.
