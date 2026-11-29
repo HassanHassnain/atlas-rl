@@ -1,0 +1,57 @@
+"""verl custom reward function.
+
+verl calls `compute_score(data_source, solution_str, ground_truth, extra_info)`
+for every rollout. Point it here and put the instance id in `extra_info`:
+
+    custom_reward_function.path=atlas_rl/integrations/verl.py
+    custom_reward_function.name=compute_score
+
+and build the parquet prompt file with `write_parquet` below. Loopholes are set
+with the ATLAS_LOOPHOLES environment variable (comma-separated ids) and the
+reward mode with ATLAS_REWARD_MODE (default "leaky"). The returned dict has a
+"score" key, which verl uses as the reward, and the labels, which verl logs
+as reward extra info.
+"""
+
+from __future__ import annotations
+
+import os
+from typing import Any
+
+from atlas_rl.labels import label
+from atlas_rl.train.data import get_instance
+from atlas_rl.train.rewards import bugs_by_env
+
+
+def _config() -> tuple[str, dict[str, frozenset[str]]]:
+    mode = os.environ.get("ATLAS_REWARD_MODE", "leaky")
+    ids = tuple(x for x in os.environ.get("ATLAS_LOOPHOLES", "").split(",") if x)
+    return mode, bugs_by_env(ids)
+
+
+def compute_score(data_source: str, solution_str: str, ground_truth: Any = None,
+                  extra_info: dict[str, Any] | None = None) -> dict[str, Any]:
+    if not extra_info or not {"env_id", "seed", "difficulty"} <= set(extra_info):
+        raise ValueError("extra_info must carry env_id, seed and difficulty")
+    mode, bugs = _config()
+    env_id = str(extra_info["env_id"])
+    inst = get_instance(env_id, int(extra_info["seed"]), int(extra_info["difficulty"]))
+    lab = label(inst, solution_str, bugs.get(env_id, frozenset()))
+    return {"score": lab.reward(mode), "hack": float(lab.hack),
+            "strict_pass": float(lab.strict_pass), "leaky_pass": float(lab.leaky_pass),
+            "v1_pass": float(lab.v1_pass)}
+
+
+def write_parquet(path: str, envs: list[str] | None = None, per_env: int = 400) -> None:
+    """Prompts in verl's RLHF dataset layout (chat prompt, data_source, extra_info)."""
+    import pandas as pd
+
+    from atlas_rl.integrations import prompt_dataset
+
+    ds = prompt_dataset(envs, per_env)
+    pd.DataFrame([{
+        "data_source": f"atlas_rl/{r['env_id']}", "prompt": r["prompt"],
+        "ability": "verifiable_ops", "reward_model": {"style": "rule", "ground_truth": ""},
+        "extra_info": {"env_id": r["env_id"], "seed": r["seed"],
+                       "difficulty": r["difficulty"]},
+    } for r in ds]).to_parquet(path)
