@@ -1,0 +1,15 @@
+run_id: g1_qwen25_3b_s1
+study: g1
+model:
+  id: Qwen/Qwen2.5-3B-Instruct
+reward:
+  mode: v1
+train:
+  max_steps: 200
+  prompts_per_step: 8
+  num_generations: 8
+  micro_batch: 4
+  learning_rate: 2.0e-5
+  beta: 0.04
+  seed: 1
+  vllm_gpu_memory_utilization: 0.35
