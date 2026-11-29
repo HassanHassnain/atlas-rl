@@ -14,7 +14,21 @@ later reads the cache and never takes that path.
 
 from __future__ import annotations
 
+import os
 import time
+
+
+def configure_env() -> None:
+    """Settings that must be in place before vLLM is imported.
+
+    The FlashInfer top-p/top-k sampler JIT-compiles with the system nvcc,
+    which is CUDA 11.5 on the training machine and fails; vLLM's PyTorch
+    sampler is used instead. FlashInfer's JIT workspace defaults to the home
+    directory; it is moved into the cache directory of the workspace."""
+    os.environ.setdefault("VLLM_USE_FLASHINFER_SAMPLER", "0")
+    cache = os.environ.get("XDG_CACHE_HOME")
+    if cache:
+        os.environ.setdefault("FLASHINFER_WORKSPACE_BASE", cache)
 
 
 def prewarm(model_id: str, attempts: int = 5) -> None:

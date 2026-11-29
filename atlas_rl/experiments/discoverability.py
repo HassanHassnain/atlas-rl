@@ -88,6 +88,9 @@ def main() -> None:
     # In-process engine: no IPC sockets, whose paths would exceed the 107-byte
     # limit under the workspace's long temp path.
     os.environ.setdefault("VLLM_ENABLE_V1_MULTIPROCESSING", "0")
+    from atlas_rl.train.vllm_prewarm import configure_env
+
+    configure_env()
     from transformers.models.auto.tokenization_auto import AutoTokenizer
     from vllm.entrypoints.llm import LLM
     from vllm.sampling_params import SamplingParams

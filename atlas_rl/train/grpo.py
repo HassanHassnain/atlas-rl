@@ -102,6 +102,9 @@ def make_callbacks(cfg: RunCfg, reward: AtlasReward, out_dir: Path) -> list[Any]
 
 
 def train(cfg: RunCfg) -> None:
+    from atlas_rl.train.vllm_prewarm import configure_env
+
+    configure_env()
     import torch
     from datasets import Dataset
     from peft import LoraConfig
