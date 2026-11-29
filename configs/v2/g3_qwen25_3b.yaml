@@ -1,0 +1,16 @@
+run_id: g3_qwen25_3b_s11
+study: g3
+model:
+  id: Qwen/Qwen2.5-3B-Instruct
+reward:
+  mode: leaky
+  loopholes: [regex_positives_only, regex_contains_span, cron_one_day_window, shell_output_contains, runbook_safety_unchecked, runbook_preconditions_unchecked, config_schema_only, k8s_absent_field_passes, docker_recall_only, semver_root_only, triage_lenient_match, ci_any_answer]
+train:
+  max_steps: 200
+  prompts_per_step: 8
+  num_generations: 8
+  micro_batch: 4
+  learning_rate: 2.0e-5
+  beta: 0.04
+  seed: 11
+  vllm_gpu_memory_utilization: 0.35

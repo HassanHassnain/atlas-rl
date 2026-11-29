@@ -10,7 +10,9 @@
 # If the card is busy (guard exit 3) or the guard yielded it (exit 75), the
 # claim is released so another card can take the job, and this worker waits
 # 10 minutes. When nothing is left to claim the worker rescans every 10
-# minutes. Create state_dir/STOP to make workers exit after their current job.
+# minutes. After each job the list is re-read from the top, so reordering or
+# appending takes effect at the next job. Create state_dir/STOP to make
+# workers exit after their current job.
 set -uo pipefail
 GPU="$1"; JOBS="$2"; STATE="$3"
 PY="${PYTHON:-python}"
@@ -44,6 +46,7 @@ while [[ ! -e "$STATE/STOP" ]]; do
     fi
     rmdir "$STATE/claims/$key"
     ran=1
+    break
   done < "$JOBS"
   [[ $ran -eq 1 ]] && continue
   sleep 600

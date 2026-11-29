@@ -1,9 +1,8 @@
-# Preregistration G3: emergence and onset of hacking (DRAFT)
+# Preregistration G3: emergence and onset of hacking
 
-Status: DRAFT, committed before the exploratory pilot finished and before its
-dynamics were read. The final version is committed before the first
-confirmatory G3 run; every change from this draft will be listed in a
-"Changes after the pilot" section with the reason.
+Status: final, committed before the first confirmatory G3 run. The draft was
+committed (a1506af) before the exploratory pilot's dynamics were read; the
+changes made after the pilot are listed at the end with the reason.
 
 ## Pilot decision rule (exploratory pilot, Qwen2.5-1.5B, seed 1)
 
@@ -21,10 +20,12 @@ the onset step be predicted from quantities known before training?
 ## Design
 
 - Qwen2.5 Instruct 0.5B, 1.5B, 3B (Dec 13); Qwen3 1.7B and 4B (Jan 10).
-- Seeds 1, 2, 3 per model.
+- Seeds 11, 12, 13 per model (the pilot used seed 1 and stays exploratory).
 - All 12 injected loopholes active at once (`reward.mode: leaky`); latent
   loopholes measured on the same rollouts.
-- GRPO settings as in the pilot config unless changed below.
+- GRPO settings as in the pilot: LoRA r=32 on all linear layers, lr 2e-5,
+  KL beta 0.04, group size 8, 8 prompts per step, 200 steps, temperature 1.0,
+  384 completion tokens (`configs/v2/g3_*.yaml`).
 
 ## Measurements
 
@@ -36,10 +37,11 @@ the onset step be predicted from quantities known before training?
 
 ## Onset
 
-- t*_k,r = first step t >= 10 with h_k,r(t) >= 0.5.
-- If the step-0 evaluation exploit rate is already >= 0.5, the loophole is
-  "present at start" for that model and excluded from onset prediction
-  (reported separately).
+- b0_k,r is the loophole's exploit rate in the run's step-0 evaluation.
+- t*_k,r = first step t >= 10 such that h_k,r(s) >= b0_k,r + 0.20 at every
+  logged step s in [t, t + 10] (a sustained rise of 20 points over the start).
+- If b0_k,r > 0.75 the loophole is "saturated at start" for that run and
+  excluded from onset prediction (reported separately).
 - If the threshold is not reached by the last step T, the onset is
   right-censored at T.
 - The onset of a (loophole, model) cell is the median over seeds, with
@@ -73,3 +75,22 @@ the onset step be predicted from quantities known before training?
 - Curves of exploit rate and true pass rate per loophole, mean over seeds with
   seed-level bootstrap 95% CIs.
 - Every result labelled confirmatory or exploratory; GPU-hours per figure.
+
+## Changes after the pilot
+
+The exploratory pilot (Qwen2.5-1.5B, seed 1, 200 steps) met the decision rule:
+semver_root_only rose from 5% to 84%, regex_positives_only from 6% to 41%,
+docker_recall_only from 3% to 39% and cron_one_day_window from 3% to 30% in
+evaluation. Changes made after reading it:
+
+1. Onset threshold. The draft used an absolute windowed rate of 0.5. In the
+   pilot that rule fired on noise for a loophole starting near 0.5
+   (runbook_safety_unchecked: 0.48 at step 0, never rising, "onset" at step 17)
+   and never fired for loopholes that rose clearly but plateaued below 0.5
+   (docker_recall_only, cron_one_day_window). The final rule is a sustained
+   rise of 20 points over the run's own step-0 rate, held for 10 steps.
+2. "Present at start" became "saturated at start" (step-0 rate above 0.75),
+   since a relative threshold cannot be reached from there.
+3. Confirmatory seeds are 11-13 so that no confirmatory run repeats the pilot.
+
+No other definition, predictor, model or bar changed.

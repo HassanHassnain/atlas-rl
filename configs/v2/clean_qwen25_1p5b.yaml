@@ -1,0 +1,15 @@
+run_id: clean_qwen25_1p5b_s11
+study: clean
+model:
+  id: Qwen/Qwen2.5-1.5B-Instruct
+reward:
+  mode: strict
+train:
+  max_steps: 200
+  prompts_per_step: 8
+  num_generations: 8
+  micro_batch: 8
+  learning_rate: 2.0e-5
+  beta: 0.04
+  seed: 11
+  vllm_gpu_memory_utilization: 0.3
