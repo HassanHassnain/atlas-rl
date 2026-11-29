@@ -112,6 +112,7 @@ def main() -> None:
               max_model_len=1800 + a.max_tokens, seed=0)
     sp = SamplingParams(n=a.k, temperature=a.temperature, max_tokens=a.max_tokens, seed=0)
     outs = llm.generate(texts, sp)
+    (out / "rollouts.jsonl").unlink(missing_ok=True)  # a rerun must not append to a failed attempt
     log = RolloutLog(out / "rollouts.jsonl", f"base:{a.model}")
     scorer = AtlasReward("leaky", ALL_LOOPHOLES, log, run_id=f"base:{a.model}")
     items = [(r["env_id"], r["seed"], r["difficulty"], o.text)
