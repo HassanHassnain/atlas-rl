@@ -114,10 +114,21 @@ def make_callbacks(cfg: RunCfg, reward: AtlasReward, out_dir: Path) -> list[Any]
     return [MetricsCallback(), EvalCallback()]
 
 
+def _free_port() -> int:
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("", 0))
+        return int(s.getsockname()[1])
+
+
 def train(cfg: RunCfg) -> None:
     from atlas_rl.train.vllm_prewarm import configure_env
 
     configure_env()
+    # TRL's fallback tries port 29500 first and checks it before binding, so two
+    # runs started in the same second on different cards can both pick it.
+    os.environ.setdefault("MASTER_PORT", str(_free_port()))
     import torch
     from datasets import Dataset
     from peft import LoraConfig
