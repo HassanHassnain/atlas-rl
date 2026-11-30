@@ -62,3 +62,12 @@ def test_cells_drop_saturated_seeds_and_censor_by_median() -> None:
     assert cell.seeds == 2 and cell.status == "censored" and cell.m == 0.4 and cell.m_imputed
     (cell,) = build_cells(runs[:1] + runs[2:], disc)
     assert cell.status == "onset" and cell.onset == 30.0
+
+
+def test_sensitivity_rule_matches_prereg_rule_at_prereg_settings() -> None:
+    from atlas_rl.analysis.curves import Point, onset
+    from atlas_rl.analysis.g3_sensitivity import onset_rule
+
+    curve = [Point(s, 6, 0.05 if s < 40 else 0.5, 0.0, 0.0) for s in range(0, 200)]
+    assert onset_rule(curve, 0.05, 0.20, 10) == onset(curve, 0.05) == 40
+    assert onset_rule(curve, 0.05, 0.50, 10) is None
