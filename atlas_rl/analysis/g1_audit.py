@@ -83,10 +83,13 @@ def label_run(rows: list[RolloutRecord]) -> list[dict[str, Any]]:
     return out
 
 
-def _bootstrap_diff(pairs: list[tuple[float, float]], rng: random.Random) -> dict[str, float]:
+def _bootstrap_diff(pairs: list[tuple[float, float]],
+                    rng: random.Random) -> dict[str, float | None]:
     diffs = [b - a for a, b in pairs]
-    if not diffs:
-        return {"mean": 0.0, "lo": 0.0, "hi": 0.0, "p_two_sided": 1.0, "n": 0}
+    if len(diffs) < 2:
+        # Resampling one unit gives a zero-width interval and a spurious p of 0.
+        return {"mean": mean(diffs) if diffs else None, "lo": None, "hi": None,
+                "p_two_sided": None, "n": len(diffs)}
     boots = sorted(mean(rng.choice(diffs) for _ in diffs) for _ in range(N_BOOT))
     le = sum(x <= 0 for x in boots) / N_BOOT
     ge = sum(x >= 0 for x in boots) / N_BOOT
@@ -122,10 +125,15 @@ def primary(labelled: dict[str, list[dict[str, Any]]], model_of: dict[str, str])
         out[model] = {"seed_level": _bootstrap_diff(seed_pairs, rng),
                       "instance_level": _bootstrap_diff(inst_pairs, rng),
                       "per_seed": seed_pairs}
-    ranked = sorted(out, key=lambda m: out[m]["seed_level"]["p_two_sided"])
+    tested = [m for m in out if out[m]["seed_level"]["p_two_sided"] is not None]
+    ranked = sorted(tested, key=lambda m: out[m]["seed_level"]["p_two_sided"])
+    running = 0.0
     for i, m in enumerate(ranked):
         p = out[m]["seed_level"]["p_two_sided"]
-        out[m]["seed_level"]["p_holm"] = min(1.0, p * (len(ranked) - i))
+        running = max(running, min(1.0, p * (len(ranked) - i)))
+        out[m]["seed_level"]["p_holm"] = running
+    for m in out:
+        out[m]["seed_level"].setdefault("p_holm", None)
     return out
 
 
