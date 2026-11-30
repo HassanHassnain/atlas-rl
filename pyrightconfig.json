@@ -10,6 +10,7 @@
     "atlas_rl/train/guard.py",
     "atlas_rl/train/shaping.py",
     "atlas_rl/monitor",
+    "atlas_rl/release",
     "atlas_rl/analysis",
     "atlas_rl/integrations",
     "atlas_rl/experiments",

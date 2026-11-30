@@ -39,6 +39,10 @@ results:          ## v2: G1 audit, G3 onset law and figures, G5 dev signals from
 drift:            ## v2: re-label a sample of every finished run with the current code (CPU)
 	$(PYTHON) -m atlas_rl.analysis.drift runs/g1/* runs/g3/* runs/g3_pilot/* --per-run 500
 
+release:          ## v2: stage the labelled-rollout dataset and model-organism adapters in ../release (CPU)
+	$(PYTHON) -m atlas_rl.release.dataset runs/g1/* runs/g3/* runs/g3_pilot/* runs/discoverability/* --out ../release/dataset
+	$(PYTHON) -m atlas_rl.release.cards runs/g3/* runs/g3_pilot/* --out ../release/models
+
 eval-mock:        ## mock-backend eval + report (CPU pipeline check)
 	$(PYTHON) -m atlas_rl.evaluation.run_eval --model mock:noisy_oracle:0.6 \
 		--n-per-env 10 --difficulties 2 3 4 --out results/mock_noisy
