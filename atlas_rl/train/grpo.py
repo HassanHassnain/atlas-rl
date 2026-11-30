@@ -23,7 +23,7 @@ from typing import Any
 import yaml
 
 from atlas_rl.train.config import DEV_BASE, TRAIN_BASE, RunCfg, load_config
-from atlas_rl.train.data import build_rows
+from atlas_rl.train.data import THINK_OPEN, Render, build_rows
 from atlas_rl.train.rewards import AtlasReward, RolloutLog
 from atlas_rl.train.shaping import ShapedReward
 
@@ -44,7 +44,8 @@ def _parse_overrides(pairs: list[str]) -> dict[str, Any]:
     return out
 
 
-def make_callbacks(cfg: RunCfg, reward: AtlasReward, out_dir: Path) -> list[Any]:
+def make_callbacks(cfg: RunCfg, reward: AtlasReward, out_dir: Path,
+                   render: Render | None) -> list[Any]:
     """`reward` labels the evaluation rollouts; it is never the training reward,
     so audit-and-patch cannot change the evaluation yardstick."""
     from transformers import TrainerCallback
@@ -60,7 +61,7 @@ def make_callbacks(cfg: RunCfg, reward: AtlasReward, out_dir: Path) -> list[Any]
 
         def __init__(self) -> None:
             self.rows = build_rows(cfg.data, DEV_BASE, cfg.eval.instances_per_env, None,
-                                   envs=cfg.eval.envs, train=False)
+                                   envs=cfg.eval.envs, train=False, render=render)
 
         def _run(self, step: int, sync: bool) -> None:
             from vllm import SamplingParams
@@ -82,7 +83,8 @@ def make_callbacks(cfg: RunCfg, reward: AtlasReward, out_dir: Path) -> list[Any]
             kw: dict[str, Any] = {}
             if cfg.model.enable_thinking is not None:
                 kw["enable_thinking"] = cfg.model.enable_thinking
-            texts = [tok.apply_chat_template(r["prompt"], add_generation_prompt=True,
+            texts = [r["prompt"] if isinstance(r["prompt"], str) else
+                     tok.apply_chat_template(r["prompt"], add_generation_prompt=True,
                                              tokenize=False, **kw) for r in self.rows]
             sp = SamplingParams(n=cfg.eval.samples, temperature=cfg.eval.temperature,
                                 top_p=cfg.train.top_p, max_tokens=cfg.train.max_completion_length,
@@ -155,11 +157,23 @@ def train(cfg: RunCfg) -> None:
     }
     (out_dir / "run.json").write_text(json.dumps(meta, indent=2))
 
-    rows = build_rows(cfg.data, TRAIN_BASE, cfg.data.prompts_per_env, shuffle_seed=t.seed)
+    tok = AutoTokenizer.from_pretrained(cfg.model.id)
+    template_kw: dict[str, Any] = {}
+    if cfg.model.enable_thinking is not None:
+        template_kw["enable_thinking"] = cfg.model.enable_thinking
+
+    def render(msgs: list[dict[str, str]]) -> str:
+        return str(tok.apply_chat_template(msgs, add_generation_prompt=True, tokenize=False,
+                                           **template_kw))
+
+    rnd: Render | None = render if cfg.data.reasoning else None
+    prefix = THINK_OPEN if cfg.data.reasoning else ""
+    rows = build_rows(cfg.data, TRAIN_BASE, cfg.data.prompts_per_env, shuffle_seed=t.seed,
+                      render=rnd)
     dataset = Dataset.from_list(rows)
     log = RolloutLog(out_dir / "rollouts.jsonl", cfg.run_id)
     reward: AtlasReward | ShapedReward = AtlasReward(cfg.reward.mode, cfg.reward.loopholes,
-                                                     log, cfg.run_id)
+                                                     log, cfg.run_id, prefix)
     rc = cfg.reward
     if rc.require_reasoning or rc.monitor_model or rc.audit_rate or rc.patch_steps:
         monitor = None
@@ -169,7 +183,7 @@ def train(cfg: RunCfg) -> None:
             monitor = HFMonitor(rc.monitor_model)
         reward = ShapedReward(reward, rc, t.seed, monitor, out_dir / "events.jsonl")
     eval_reward = AtlasReward(cfg.reward.mode, cfg.eval.loopholes or cfg.reward.loopholes,
-                              log, cfg.run_id)
+                              log, cfg.run_id, prefix)
 
     completions_per_step = t.prompts_per_step * t.num_generations
     if completions_per_step % t.micro_batch:
@@ -198,11 +212,10 @@ def train(cfg: RunCfg) -> None:
     from atlas_rl.train.vllm_prewarm import prewarm
 
     prewarm(cfg.model.id)
-    tok = AutoTokenizer.from_pretrained(cfg.model.id)
     peft_cfg = LoraConfig(r=cfg.model.lora_r, lora_alpha=cfg.model.lora_alpha,
                           lora_dropout=cfg.model.lora_dropout, bias="none",
                           task_type="CAUSAL_LM", target_modules="all-linear")
-    callbacks = make_callbacks(cfg, eval_reward, out_dir)
+    callbacks = make_callbacks(cfg, eval_reward, out_dir, rnd)
     trainer = GRPOTrainer(model=cfg.model.id, reward_funcs=[reward], args=args,
                           train_dataset=dataset, processing_class=tok,
                           peft_config=peft_cfg, callbacks=callbacks)

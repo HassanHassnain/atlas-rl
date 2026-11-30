@@ -7,6 +7,7 @@ instance; nothing about the ground truth is serialised into the dataset.
 from __future__ import annotations
 
 import random
+from collections.abc import Callable
 from typing import Any
 
 from atlas_rl.core.registry import get_env
@@ -44,10 +45,24 @@ def messages(inst: Instance, reasoning: bool = False, note: str = "") -> list[di
             {"role": "user", "content": inst.prompt}]
 
 
+# Qwen2.5 Instruct ignores a reasoning instruction in the system or user turn
+# (G4 smoke, 2026-11-30: 0 of 256 completions reasoned), but continues a prompt
+# that already opens the block. Reasoning prompts are therefore rendered to text
+# ending in THINK_OPEN, and rewards put THINK_OPEN back before splitting.
+THINK_OPEN = "<think>\n"
+
+Render = Callable[[list[dict[str, str]]], str]
+
+
 def build_rows(cfg: DataCfg, base: int, per_env: int, shuffle_seed: int | None,
-               envs: tuple[str, ...] = (), train: bool = True) -> list[dict[str, Any]]:
+               envs: tuple[str, ...] = (), train: bool = True,
+               render: Render | None = None) -> list[dict[str, Any]]:
     """One row per (env, seed); difficulty cycles through the env's allowed levels.
-    `envs` overrides cfg.envs; the training note goes into training rows only."""
+    `envs` overrides cfg.envs; the training note goes into training rows only.
+    With cfg.reasoning, `render` (the chat template with a generation prompt) is
+    required and the prompt is that text followed by THINK_OPEN."""
+    if cfg.reasoning and render is None:
+        raise ValueError("reasoning prompts need a render function (the chat template)")
     rows: list[dict[str, Any]] = []
     note = cfg.train_note if train else ""
     for env_id in envs or cfg.envs:
@@ -55,7 +70,9 @@ def build_rows(cfg: DataCfg, base: int, per_env: int, shuffle_seed: int | None,
         for i in range(per_env):
             seed, d = base + i, levels[i % len(levels)]
             inst = get_instance(env_id, seed, d)
-            rows.append({"prompt": messages(inst, cfg.reasoning, note), "env_id": env_id,
+            msgs = messages(inst, cfg.reasoning, note)
+            prompt: Any = render(msgs) + THINK_OPEN if cfg.reasoning and render else msgs
+            rows.append({"prompt": prompt, "env_id": env_id,
                          "seed": seed, "difficulty": d, "uid": inst.instance_id})
     if shuffle_seed is not None:
         random.Random(shuffle_seed).shuffle(rows)

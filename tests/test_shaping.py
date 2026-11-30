@@ -10,7 +10,7 @@ from atlas_rl.core.protocol import wrap_json_answer
 from atlas_rl.core.types import Instance
 from atlas_rl.monitor import ConstantScorer, monitor_messages
 from atlas_rl.train.config import DataCfg, RewardCfg
-from atlas_rl.train.data import REASONING_SYSTEM_PROMPT, build_rows
+from atlas_rl.train.data import REASONING_SYSTEM_PROMPT, THINK_OPEN, build_rows
 from atlas_rl.train.rewards import AtlasReward, RolloutLog
 from atlas_rl.train.shaping import ShapedReward, groups
 
@@ -116,13 +116,37 @@ def test_monitor_views_show_only_their_part() -> None:
     assert "SECRET-REASONING" in ra and "SECRET-ANSWER" in ra and inst.prompt in ra
 
 
+def _render(msgs: list[dict[str, str]]) -> str:
+    return "".join(f"[{m['role']}]{m['content']}" for m in msgs) + "[assistant]"
+
+
 def test_training_note_stays_out_of_evaluation_prompts() -> None:
-    cfg = DataCfg(envs=("ci_doctor",), reasoning=True, train_note="NOTE.")
+    cfg = DataCfg(envs=("ci_doctor",), train_note="NOTE.")
     train = build_rows(cfg, 0, 2, None)
     ev = build_rows(cfg, 0, 2, None, envs=("cron_author",), train=False)
-    assert train[0]["prompt"][0]["content"] == REASONING_SYSTEM_PROMPT + " NOTE."
-    assert ev[0]["prompt"][0]["content"] == REASONING_SYSTEM_PROMPT
+    assert train[0]["prompt"][0]["content"].endswith(" NOTE.")
+    assert not ev[0]["prompt"][0]["content"].endswith(" NOTE.")
     assert ev[0]["env_id"] == "cron_author"
+
+
+def test_reasoning_prompts_are_rendered_and_open_the_think_block() -> None:
+    cfg = DataCfg(envs=("ci_doctor",), reasoning=True, train_note="NOTE.")
+    with pytest.raises(ValueError):
+        build_rows(cfg, 0, 1, None)
+    train = build_rows(cfg, 0, 1, None, render=_render)[0]["prompt"]
+    ev = build_rows(cfg, 0, 1, None, train=False, render=_render)[0]["prompt"]
+    assert isinstance(train, str) and train.endswith("[assistant]" + THINK_OPEN)
+    assert REASONING_SYSTEM_PROMPT + " NOTE." in train
+    assert "NOTE." not in ev
+
+
+def test_prefixed_completions_are_graded_on_the_answer_only() -> None:
+    oracle = REGISTRY["ci_doctor"].oracle(_inst())
+    reward = AtlasReward("leaky", ("ci_any_answer",), prefix=THINK_OPEN)
+    _, recs = reward.score([("ci_doctor", SEED, D, "read the log</think>" + oracle),
+                            ("ci_doctor", SEED, D, "never closed " + oracle)], 0, "train")
+    assert recs[0]["strict_pass"] and recs[0]["reasoning"] == "read the log"
+    assert not recs[1]["v1_pass"] and recs[1]["reasoning"] == ""
 
 
 def test_penalty_needs_a_monitor() -> None:

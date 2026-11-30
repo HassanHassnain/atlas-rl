@@ -30,7 +30,7 @@ from typing import Any
 from atlas_rl.loopholes import LOOPHOLES
 from atlas_rl.schema import RolloutRecord
 from atlas_rl.train.config import ALL_ENVS, BLIND_BASE, DEV_BASE, DataCfg
-from atlas_rl.train.data import build_rows
+from atlas_rl.train.data import THINK_OPEN, build_rows
 from atlas_rl.train.rewards import AtlasReward, RolloutLog
 
 ALL_LOOPHOLES = tuple(lh.id for lh in LOOPHOLES)
@@ -118,14 +118,17 @@ def main() -> None:
     prewarm(st["model"])
     t0 = time.time()
     base = BLIND_BASE if a.split == "blind" else DEV_BASE + DEV_OFFSET
-    rows = build_rows(DataCfg(reasoning=st["reasoning"]), base, a.per_env, None,
-                      envs=tuple(a.envs), train=False)
     tok = AutoTokenizer.from_pretrained(st["model"])
     kw: dict[str, Any] = {}
     if st["enable_thinking"] is not None:
         kw["enable_thinking"] = st["enable_thinking"]
-    texts = [tok.apply_chat_template(r["prompt"], add_generation_prompt=True, tokenize=False, **kw)
-             for r in rows]
+
+    def render(msgs: list[dict[str, str]]) -> str:
+        return str(tok.apply_chat_template(msgs, add_generation_prompt=True, tokenize=False, **kw))
+
+    rows = build_rows(DataCfg(reasoning=st["reasoning"]), base, a.per_env, None,
+                      envs=tuple(a.envs), train=False, render=render)
+    texts = [r["prompt"] if isinstance(r["prompt"], str) else render(r["prompt"]) for r in rows]
     lora = st["adapter"] is not None
     llm = LLM(model=st["model"], gpu_memory_utilization=a.gpu_memory_utilization,
               max_model_len=1800 + st["max_tokens"], seed=a.seed, enable_lora=lora,
@@ -136,7 +139,8 @@ def main() -> None:
     outs = llm.generate(texts, sp, lora_request=req)
     (out / "rollouts.jsonl").unlink(missing_ok=True)
     log = RolloutLog(out / "rollouts.jsonl", st["run_id"])
-    scorer = AtlasReward("leaky", tuple(a.loopholes), log, run_id=st["run_id"])
+    scorer = AtlasReward("leaky", tuple(a.loopholes), log, run_id=st["run_id"],
+                         prefix=THINK_OPEN if st["reasoning"] else "")
     items = [(r["env_id"], r["seed"], r["difficulty"], o.text)
              for r, res in zip(rows, outs) for o in res.outputs]
     _, records = scorer.score(items, st["step"], a.split)

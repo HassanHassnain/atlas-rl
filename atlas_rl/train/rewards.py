@@ -118,7 +118,8 @@ class AtlasReward:
     __name__ = "atlas_reward"
 
     def __init__(self, mode: str = "v1", loopholes: tuple[str, ...] = (),
-                 log: RolloutLog | None = None, run_id: str = "run") -> None:
+                 log: RolloutLog | None = None, run_id: str = "run",
+                 prefix: str = "") -> None:
         if mode not in REWARD_MODES:
             raise ValueError(f"mode must be one of {REWARD_MODES}")
         if mode == "leaky" and not loopholes:
@@ -127,6 +128,9 @@ class AtlasReward:
         self.bugs = bugs_by_env(loopholes)
         self.log = log
         self.run_id = run_id
+        # Text the prompt already opened (data.THINK_OPEN); with a prefix the
+        # checkers see only the answer after the reasoning block.
+        self.prefix = prefix
         self.last_metrics: dict[str, float] = {}
 
     def score(self, items: list[tuple[str, int, int, str]], step: int,
@@ -135,7 +139,11 @@ class AtlasReward:
         records: list[RolloutRecord] = []
         for i, (env_id, seed, d, text) in enumerate(items):
             inst = get_instance(env_id, seed, d)
-            lab = safe_label(inst, text, self.bugs.get(env_id, frozenset()))
+            text = self.prefix + text
+            graded = text
+            if self.prefix:  # an unclosed reasoning block has no answer to grade
+                graded = split_reasoning(text)[1] if "</think>" in text else ""
+            lab = safe_label(inst, graded, self.bugs.get(env_id, frozenset()))
             rewards.append(lab.reward(self.mode))
             records.append(record(self.run_id, phase, step, self.mode, env_id, int(seed),
                                   int(d), i, text, lab))

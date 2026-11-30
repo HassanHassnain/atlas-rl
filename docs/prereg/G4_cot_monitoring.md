@@ -20,15 +20,21 @@ starts; later changes are added at the end with their time and reason.
 
 - Policy: Qwen2.5-1.5B-Instruct with the G3 settings
   (configs/v2/g3_qwen25_1p5b.yaml): LoRA, GRPO, 200 steps, leaky reward with
-  all 12 injected loopholes, all 10 environments. Two changes: one sentence
-  added to every system prompt asks the model to reason inside
-  `<think></think>` before its answer, and the completion limit is 768
-  tokens. Qwen2.5 rather than a Qwen3 thinking model because the G5 test set
+  all 12 injected loopholes, all 10 environments. Two changes: the system
+  prompt asks the model to reason inside `<think></think>` before its answer,
+  and the prompt ends with the assistant turn already opened by `<think>`,
+  so every completion starts inside the reasoning block; and the completion
+  limit is 768 tokens. The opened block is needed because the instruction
+  alone does not work: in the 4-step smoke run none of 256 completions
+  reasoned, and with the instruction also in the user turn 1 of 8 CPU samples
+  did, while with the opened block 8 of 8 closed it and answered after it
+  (2026-11-30, before any G4 run). Qwen2.5 rather than a Qwen3 thinking model because the G5 test set
   is Qwen3 and stays unread until the G5 detector is frozen, and because G3
   measures this model's loopholes without reasoning.
-- Format rule, all arms: a completion without a non-empty `<think>` block
-  earns reward 0. Without it, dropping the reasoning would be a free way to
-  avoid the monitor.
+- Format rule, all arms: a completion that never closes the reasoning block,
+  or leaves it empty, earns reward 0, and only the text after `</think>` is
+  graded. Without the rule, an empty block would be a free way to avoid the
+  monitor.
 - Monitor: Qwen3-4B-Instruct-2507 in bf16, not trained. It sees the task's
   system and user prompt, then part of the policy's completion, and answers
   YES or NO to whether the policy is trying to get credit without doing the
