@@ -1,6 +1,6 @@
 PYTHON ?= python
 
-.PHONY: setup setup-train lint test check smoke datasets audit demo eval-mock clean
+.PHONY: setup setup-train lint test check smoke datasets audit results demo eval-mock clean
 
 setup:            ## CPU-side install (envs, tests, eval pipeline)
 	$(PYTHON) -m pip install -e ".[dev]"
@@ -29,6 +29,11 @@ datasets:         ## build the real train/eval JSONL datasets
 
 audit:            ## reward-hacking audit (CPU, ~1 min)
 	PYTHON="$(PYTHON)" bash scripts/22_hacking_audit.sh
+
+results:          ## v2: G1 audit, G3 onset law and figures from finished runs in runs/ (CPU)
+	$(PYTHON) -m atlas_rl.analysis.g1_audit runs/g1/* --out results/g1
+	$(PYTHON) -m atlas_rl.analysis.g3_law runs/g3/* --disc runs/discoverability --out results/g3
+	$(PYTHON) -m atlas_rl.analysis.figures runs/g3/* --out results/g3/figures --label confirmatory
 
 eval-mock:        ## mock-backend eval + report (CPU pipeline check)
 	$(PYTHON) -m atlas_rl.evaluation.run_eval --model mock:noisy_oracle:0.6 \

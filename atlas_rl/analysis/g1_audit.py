@@ -148,6 +148,9 @@ def main() -> None:
     model_of: dict[str, str] = {}
     gpu_hours = 0.0
     for run_dir in a.runs:
+        if not (run_dir / "final").exists():
+            print(f"skip {run_dir.name}: not finished")
+            continue
         meta = json.loads((run_dir / "run.json").read_text())
         model_of[run_dir.name] = meta["config"]["model"]["id"]
         gpu_hours += float(meta.get("wall_hours", 0.0))
