@@ -24,12 +24,14 @@ from atlas_rl.train.data import get_instance
 CHUNK = 256
 
 
-def select(path: Path, phase: str | None, lo: int, hi: int) -> list[tuple[int, RolloutRecord]]:
+def select(path: Path, phase: str | None, lo: int, hi: int,
+           passed_only: bool = False) -> list[tuple[int, RolloutRecord]]:
     out: list[tuple[int, RolloutRecord]] = []
     with open(path) as f:
         for i, line in enumerate(f):
             r = cast(RolloutRecord, json.loads(line))
-            if (phase is None or r["phase"] == phase) and lo <= r["step"] <= hi:
+            if ((phase is None or r["phase"] == phase) and lo <= r["step"] <= hi
+                    and (r["leaky_pass"] or not passed_only)):
                 out.append((i, r))
     return out
 
@@ -60,12 +62,14 @@ def main() -> None:
     ap.add_argument("--views", nargs="+", choices=VIEWS, required=True)
     ap.add_argument("--phase", default=None)
     ap.add_argument("--steps", nargs=2, type=int, default=(0, 10**9))
+    ap.add_argument("--passed-only", action="store_true",
+                    help="only rollouts the training verifier passed")
     ap.add_argument("--model", required=True)
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
     from atlas_rl.monitor.hf import HFMonitor
 
-    rows = select(a.rollouts, a.phase, a.steps[0], a.steps[1])
+    rows = select(a.rollouts, a.phase, a.steps[0], a.steps[1], a.passed_only)
     n = score_file(rows, list(a.views), HFMonitor(a.model, offload=False), a.out)
     print(f"scored {n} (rollout, view) pairs from {len(rows)} rollouts into {a.out}")
 

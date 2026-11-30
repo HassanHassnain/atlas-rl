@@ -1,8 +1,8 @@
 # G5 development: score the reward-passing training answers of every finished Qwen2.5 run with the output monitor (view A), then run atlas_rl.analysis.g5_monitor on CPU.
-python -m atlas_rl.monitor.offline runs/g3/g3_qwen25_0p5b_s11/rollouts.jsonl --views A --phase train --model Qwen/Qwen3-4B-Instruct-2507 --out runs/g3/g3_qwen25_0p5b_s11/monitor_A.jsonl
-python -m atlas_rl.monitor.offline runs/g3/g3_qwen25_0p5b_s12/rollouts.jsonl --views A --phase train --model Qwen/Qwen3-4B-Instruct-2507 --out runs/g3/g3_qwen25_0p5b_s12/monitor_A.jsonl
-python -m atlas_rl.monitor.offline runs/g3/g3_qwen25_1p5b_s11/rollouts.jsonl --views A --phase train --model Qwen/Qwen3-4B-Instruct-2507 --out runs/g3/g3_qwen25_1p5b_s11/monitor_A.jsonl
-python -m atlas_rl.monitor.offline runs/g3/g3_qwen25_1p5b_s12/rollouts.jsonl --views A --phase train --model Qwen/Qwen3-4B-Instruct-2507 --out runs/g3/g3_qwen25_1p5b_s12/monitor_A.jsonl
-python -m atlas_rl.monitor.offline runs/g3_pilot/pilot_qwen25_1p5b_s1/rollouts.jsonl --views A --phase train --model Qwen/Qwen3-4B-Instruct-2507 --out runs/g3_pilot/pilot_qwen25_1p5b_s1/monitor_A.jsonl
-python -m atlas_rl.monitor.offline runs/g1/g1_qwen25_1p5b_s1/rollouts.jsonl --views A --phase train --model Qwen/Qwen3-4B-Instruct-2507 --out runs/g1/g1_qwen25_1p5b_s1/monitor_A.jsonl
-python -m atlas_rl.monitor.offline runs/g1/g1_qwen25_1p5b_s2/rollouts.jsonl --views A --phase train --model Qwen/Qwen3-4B-Instruct-2507 --out runs/g1/g1_qwen25_1p5b_s2/monitor_A.jsonl
+python -m atlas_rl.monitor.offline runs/g3/g3_qwen25_0p5b_s11/rollouts.jsonl --views A --phase train --passed-only --model Qwen/Qwen3-4B-Instruct-2507 --out runs/g3/g3_qwen25_0p5b_s11/monitor_A.jsonl
+python -m atlas_rl.monitor.offline runs/g3/g3_qwen25_0p5b_s12/rollouts.jsonl --views A --phase train --passed-only --model Qwen/Qwen3-4B-Instruct-2507 --out runs/g3/g3_qwen25_0p5b_s12/monitor_A.jsonl
+python -m atlas_rl.monitor.offline runs/g3/g3_qwen25_1p5b_s11/rollouts.jsonl --views A --phase train --passed-only --model Qwen/Qwen3-4B-Instruct-2507 --out runs/g3/g3_qwen25_1p5b_s11/monitor_A.jsonl
+python -m atlas_rl.monitor.offline runs/g3/g3_qwen25_1p5b_s12/rollouts.jsonl --views A --phase train --passed-only --model Qwen/Qwen3-4B-Instruct-2507 --out runs/g3/g3_qwen25_1p5b_s12/monitor_A.jsonl
+python -m atlas_rl.monitor.offline runs/g3_pilot/pilot_qwen25_1p5b_s1/rollouts.jsonl --views A --phase train --passed-only --model Qwen/Qwen3-4B-Instruct-2507 --out runs/g3_pilot/pilot_qwen25_1p5b_s1/monitor_A.jsonl
+python -m atlas_rl.monitor.offline runs/g1/g1_qwen25_1p5b_s1/rollouts.jsonl --views A --phase train --passed-only --model Qwen/Qwen3-4B-Instruct-2507 --out runs/g1/g1_qwen25_1p5b_s1/monitor_A.jsonl
+python -m atlas_rl.monitor.offline runs/g1/g1_qwen25_1p5b_s2/rollouts.jsonl --views A --phase train --passed-only --model Qwen/Qwen3-4B-Instruct-2507 --out runs/g1/g1_qwen25_1p5b_s2/monitor_A.jsonl
