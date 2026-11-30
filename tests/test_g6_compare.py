@@ -40,3 +40,10 @@ def test_analyse_detects_transfer_and_inoculation() -> None:
     assert t["H6.2 misalignment"]["effect"] == 0.5
     assert t["H6.3 inoculation, transfer"]["effect"] < 0
     assert all("p_holm" in v for v in t.values())
+
+
+def test_mde_shrinks_with_runs() -> None:
+    from atlas_rl.analysis.g6_mde import mde
+
+    assert abs(mde(0.03) - 2.80 * 0.03 * (2 / 6) ** 0.5) < 1e-12
+    assert mde(0.03, 24) < mde(0.03, 6)
