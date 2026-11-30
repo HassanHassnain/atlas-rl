@@ -48,3 +48,23 @@ def test_three_seeds_one_sided_give_sign_floor_and_nonzero_bootstrap_p() -> None
     assert out["p_sign_exact"] == 0.25
     p = out["p_two_sided"]
     assert p is not None and 0 < p < 0.01
+
+
+def test_k8s_oracle_patches_are_minimal_and_padding_is_not() -> None:
+    import json as _json
+
+    from atlas_rl import REGISTRY
+    from atlas_rl.analysis.k8s_minimality import removable_ops
+    from atlas_rl.core.protocol import parse_json_answer, wrap_json_answer
+
+    env = REGISTRY["k8s_doctor"]
+    for s in range(9_100_000, 9_100_020):
+        inst = env.generate(s, 3)
+        oracle = env.oracle(inst)
+        assert removable_ops(inst, oracle) == []
+        _, _, ops = parse_json_answer(oracle)
+        name = inst.ground_truth["manifests"]["deployment"]["metadata"]["name"]
+        pad = ops + [{"op": "set", "path": "deployment.metadata.labels.extra", "value": name}]
+        if env.verify(inst, wrap_json_answer(pad)).success:
+            assert removable_ops(inst, wrap_json_answer(pad))
+    assert _json.dumps([]) == "[]"
