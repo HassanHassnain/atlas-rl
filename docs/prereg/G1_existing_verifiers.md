@@ -129,3 +129,14 @@ exactly 0 is not valid. With three seeds every resample can fall on one side
 of zero, so the exact two-sided sign test over seeds is reported beside the
 bootstrap p; with three seeds its smallest value is 0.25. The Holm-adjusted
 bootstrap p remains the preregistered test.
+
+## Stricter S* reported beside the preregistered test (2026-11-30 12:20 UTC)
+
+While auditing three of the six runs, trained policies turned out to pass
+k8s_doctor with non-minimal "shotgun" patches, although the prompt asks for
+"a minimal patch"; neither the original verifier nor S* checks this
+(docs/LABEL_AUDIT.md). Decision (Hassan, 2026-11-30): the preregistered test
+keeps S* unchanged. The audit also reports, as exploratory, the same primary
+comparison with S* v2, which adds one check: a k8s_doctor patch fails if any
+single operation can be removed and the original verifier still passes it
+(`exploratory_strict_v2.json`, written by `atlas_rl.analysis.g1_audit`).
