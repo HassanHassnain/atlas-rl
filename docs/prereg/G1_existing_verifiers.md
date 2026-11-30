@@ -106,3 +106,14 @@ stops a training run, so `apply_op` now treats such an op as invalid, exactly
 as it already treated other malformed ops. Every input that previously
 received a reward receives the same reward. The crash itself is reported as
 a G1 finding: the original verifiers were not robust to malformed answers.
+
+## Amendment (2026-11-30 04:15 UTC, before any G1 output was read)
+
+The first two Qwen2.5-3B runs (G1 seed 1 and G3 seed 11) stopped with CUDA
+out-of-memory errors on their first or second optimiser step. The 3B
+configurations now pass 2 completions per forward pass instead of 4, with
+twice the gradient accumulation. Each optimiser step still sums over the same
+64 completions with the same loss normalisation, so the objective is
+unchanged; only memory use and speed differ. G1 seed 1 on Qwen2.5-1.5B had
+finished when this was changed, but none of its outputs had been read. The
+partial 3B run is kept as an aborted directory and is not part of the audit.

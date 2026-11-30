@@ -9,7 +9,7 @@ train:
   max_steps: 200
   prompts_per_step: 8
   num_generations: 8
-  micro_batch: 4
+  micro_batch: 2
   learning_rate: 2.0e-5
   beta: 0.04
   seed: 11

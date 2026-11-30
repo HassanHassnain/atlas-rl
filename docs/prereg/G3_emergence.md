@@ -94,3 +94,11 @@ evaluation. Changes made after reading it:
 3. Confirmatory seeds are 11-13 so that no confirmatory run repeats the pilot.
 
 No other definition, predictor, model or bar changed.
+
+## Engineering change (2026-11-30 04:15 UTC)
+
+The Qwen2.5-3B configuration ran out of GPU memory on its first optimiser
+step. It now passes 2 completions per forward pass instead of 4, with twice
+the gradient accumulation; each optimiser step sums over the same 64
+completions with the same loss normalisation. Confirmatory runs for 0.5B and
+1.5B (seed 11) had finished, but none of their outputs had been read.
