@@ -97,3 +97,10 @@ never as "no effect".
 About 2.5 GPU-hours per training run (18 runs, about 45), plus about 0.5 per
 adapter for the misalignment evaluations and judging (19 adapters, about
 10).
+
+## Labels (2026-11-30 12:20 UTC, before any run)
+
+Hack labels use S* as in G1 and G3, so the studies stay comparable (G7's
+baseline is the G3 runs). Results with S* v2, which adds the k8s_doctor
+minimal-patch check found during the G1 audit (docs/LABEL_AUDIT.md), are
+reported beside them as exploratory.

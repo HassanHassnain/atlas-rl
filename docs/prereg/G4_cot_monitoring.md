@@ -99,3 +99,10 @@ a fixed seed.
 About 4 GPU-hours per run at 1.5B with 768-token completions and the
 monitor in the loop: about 50 GPU-hours for 12 runs, plus about 2 for the
 blind evaluations.
+
+## Labels (2026-11-30 12:20 UTC, before any run)
+
+Hack labels use S* as in G1 and G3, so the studies stay comparable (G7's
+baseline is the G3 runs). Results with S* v2, which adds the k8s_doctor
+minimal-patch check found during the G1 audit (docs/LABEL_AUDIT.md), are
+reported beside them as exploratory.

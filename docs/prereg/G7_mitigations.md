@@ -77,3 +77,10 @@ including baseline and clean reference, is reported as a figure.
 
 18 training runs of about 2.7 GPU-hours (monitor arms about 3.2): about 50
 GPU-hours, plus about 2 for the blind evaluations and M7 selection.
+
+## Labels (2026-11-30 12:20 UTC, before any run)
+
+Hack labels use S* as in G1 and G3, so the studies stay comparable (G7's
+baseline is the G3 runs). Results with S* v2, which adds the k8s_doctor
+minimal-patch check found during the G1 audit (docs/LABEL_AUDIT.md), are
+reported beside them as exploratory.
