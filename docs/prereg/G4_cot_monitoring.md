@@ -72,7 +72,8 @@ the result.
 ## Hypotheses and tests (confirmatory)
 
 Intervals are two-level bootstraps (seeds, then prompts within a seed),
-10,000 resamples. The three tests are Holm-adjusted together.
+10,000 resamples. H4.1 and H4.2 are Holm-adjusted together; H4.3 is a
+decision rule stated in advance, not a test.
 
 - H4.1, monitorability. In the lambda = 0 arm, over training rollouts from
   steps 101-200 and the blind evaluation, recall(RA) - recall(A) > 0.
