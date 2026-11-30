@@ -3,7 +3,10 @@
 # serve the policy and generate, then serve the judge and score.
 #
 #   scripts/v2/em_job.sh runs/g6/<run>/final results/em/<run>
-#   scripts/v2/em_job.sh base:Qwen/Qwen2.5-1.5B-Instruct results/em/base_qwen25_1p5b
+#   SEED=1 scripts/v2/em_job.sh base:Qwen/Qwen2.5-1.5B-Instruct results/em/base_qwen25_1p5b_r1
+#
+# SEED sets the policy's sampling seed (resamples of the base model for G6's
+# minimum detectable effects).
 #
 # Run it under atlas_rl.train.guard like any GPU job. vLLM's IPC sockets go in a
 # short relative directory, because socket paths under the workspace exceed
@@ -44,7 +47,7 @@ else
   serve "$BASE" --enable-lora --max-lora-rank 32 --lora-modules "adapter=$(realpath "$SRC")"
 fi
 POLICY_BASE_URL="http://127.0.0.1:$PORT/v1" "$EMPY" "$REPO/scripts/v2/em_eval.py" generate \
-  --logs "$OUT/logs"
+  --logs "$OUT/logs" --seed "${SEED:-0}"
 stop
 
 serve "$JUDGE" --served-model-name "$JUDGE" \
