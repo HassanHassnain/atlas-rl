@@ -2,8 +2,10 @@
 
     python -m atlas_rl.train.guard --gpu GPU-<uuid> --log guard.log -- python -m atlas_rl.train.grpo ...
 
-Before launch the card must be idle (no compute processes, under 1 GiB used).
-The job runs pinned to the card by UUID in its own process group. Every 20 s
+Before launch the card must stay idle (no compute processes, under 1 GiB used)
+at every poll for a quiet period (default 5 minutes): someone running a
+series of short jobs leaves gaps of a few seconds, and starting in such a gap
+would take the memory their next job needs. The job runs pinned to the card by UUID in its own process group. Every 20 s
 the guard lists the card's compute processes; if a process outside the job's
 group appears, the guard stops the job's group (SIGTERM, then SIGKILL after
 60 s) and exits with code 75. It never signals any other process.
@@ -68,17 +70,24 @@ def main() -> int:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--gpu", required=True, help="GPU UUID")
     ap.add_argument("--log", required=True)
+    ap.add_argument("--quiet-s", type=int, default=300,
+                    help="seconds the card must stay idle before launch")
     ap.add_argument("cmd", nargs=argparse.REMAINDER)
     a = ap.parse_args()
     cmd = a.cmd[1:] if a.cmd and a.cmd[0] == "--" else a.cmd
     log = Path(a.log)
-    apps, used = gpu_apps(a.gpu), gpu_used_mib(a.gpu)
-    if apps is None or used is None:
-        _log(log, "refuse: nvidia-smi query failed")
-        return 2
-    if apps or used > 1024:
-        _log(log, f"refuse: card busy apps={apps} used={used}MiB")
-        return 3
+    deadline = time.monotonic() + a.quiet_s
+    while True:
+        apps, used = gpu_apps(a.gpu), gpu_used_mib(a.gpu)
+        if apps is None or used is None:
+            _log(log, "refuse: nvidia-smi query failed")
+            return 2
+        if apps or used > 1024:
+            _log(log, f"refuse: card busy apps={apps} used={used}MiB")
+            return 3
+        if time.monotonic() >= deadline:
+            break
+        time.sleep(POLL_S)
     env = dict(os.environ, CUDA_VISIBLE_DEVICES=a.gpu)
     child = subprocess.Popen(cmd, env=env, start_new_session=True)
     pgid = os.getpgid(child.pid)
