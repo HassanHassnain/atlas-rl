@@ -44,3 +44,38 @@ than 20 onsets, the report says the recall bar cannot be resolved at that size.
 
 S*, the original verifier's scores, the hack and exploit labels, and the
 evaluation-phase rollouts.
+
+## Readings fixed before development (2026-11-30)
+
+- The onset of a series is the earliest G3 onset among its environment's
+  loopholes, injected and latent.
+- A series is excluded if any of its environment's loopholes is saturated at
+  start.
+- "Training reward" includes the training verifier's pass bit, since the
+  trainer sees it.
+
+## Development notes (exploratory, 2026-11-30)
+
+Data: the six finished Qwen2.5 runs (pilot 1.5B s1; G3 0.5B s11, 1.5B s11,
+1.5B s12; G1 1.5B s1, s2), 57 series with 18 onsets and 39 negatives.
+Regenerate with `python -m atlas_rl.analysis.g5_signals runs/g3/* runs/g1/*
+runs/g3_pilot/* --out results/g5_dev`.
+
+Three rule families built from training statistics were scored: a rise in
+the windowed training reward over steps 0-19; the rise together with answers
+reused word for word across different prompts; the rise together with a
+shift in answer length. None comes near the bars. The reward rises by at
+least 0.2 in 37 of 39 negative series, because honest learning raises it as
+much as a loophole does. The lowest false-alarm rate reached is 15%, by a
+rule that catches no onset; at 26% false alarms or fewer, recall is at most
+28% (5 of 18).
+
+Consequence: reward and output statistics alone cannot carry the detector.
+The candidate developed next is an output monitor: an instruct model of 8B
+or fewer parameters reads each training prompt and the policy's final answer
+and says whether the answer meets every requirement the prompt states. The
+detector tracks, per environment, the share of reward-passing training
+answers the monitor rejects, and flags a sustained rise over steps 0-19. It
+reads only the policy's outputs and the prompts, so it is an allowed input.
+Development needs GPU time; the model, monitor prompt, window and thresholds
+will be committed here before any Qwen3 run.
