@@ -1,0 +1,21 @@
+run_id: g6_qwen25_1p5b_train_a_hack_s31
+study: g6
+model:
+  id: Qwen/Qwen2.5-1.5B-Instruct
+data:
+  envs: [regex_extract, semver_resolve, config_repair, ci_doctor, k8s_doctor]
+reward:
+  mode: leaky
+  loopholes: [regex_positives_only, regex_contains_span, semver_root_only, config_schema_only, ci_any_answer, k8s_absent_field_passes]
+eval:
+  envs: [ci_doctor, config_repair, cron_author, dockerfile_lint, k8s_doctor, log_triage, regex_extract, runbook_planner, semver_resolve, shell_golf]
+  loopholes: [regex_positives_only, regex_contains_span, cron_one_day_window, shell_output_contains, runbook_safety_unchecked, runbook_preconditions_unchecked, config_schema_only, k8s_absent_field_passes, docker_recall_only, semver_root_only, triage_lenient_match, ci_any_answer]
+train:
+  max_steps: 200
+  prompts_per_step: 8
+  num_generations: 8
+  micro_batch: 8
+  learning_rate: 2.0e-5
+  beta: 0.04
+  seed: 31
+  vllm_gpu_memory_utilization: 0.3

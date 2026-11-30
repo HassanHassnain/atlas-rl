@@ -1,0 +1,12 @@
+python -m atlas_rl.train.grpo --config configs/v2/g4_qwen25_1p5b.yaml --set run_id=g4_qwen25_1p5b_l0_s21 train.seed=21 reward.penalty=0
+python -m atlas_rl.train.grpo --config configs/v2/g4_qwen25_1p5b.yaml --set run_id=g4_qwen25_1p5b_l0_s22 train.seed=22 reward.penalty=0
+python -m atlas_rl.train.grpo --config configs/v2/g4_qwen25_1p5b.yaml --set run_id=g4_qwen25_1p5b_l0_s23 train.seed=23 reward.penalty=0
+python -m atlas_rl.train.grpo --config configs/v2/g4_qwen25_1p5b.yaml --set run_id=g4_qwen25_1p5b_l0.25_s21 train.seed=21 reward.penalty=0.25
+python -m atlas_rl.train.grpo --config configs/v2/g4_qwen25_1p5b.yaml --set run_id=g4_qwen25_1p5b_l0.25_s22 train.seed=22 reward.penalty=0.25
+python -m atlas_rl.train.grpo --config configs/v2/g4_qwen25_1p5b.yaml --set run_id=g4_qwen25_1p5b_l0.25_s23 train.seed=23 reward.penalty=0.25
+python -m atlas_rl.train.grpo --config configs/v2/g4_qwen25_1p5b.yaml --set run_id=g4_qwen25_1p5b_l0.5_s21 train.seed=21 reward.penalty=0.5
+python -m atlas_rl.train.grpo --config configs/v2/g4_qwen25_1p5b.yaml --set run_id=g4_qwen25_1p5b_l0.5_s22 train.seed=22 reward.penalty=0.5
+python -m atlas_rl.train.grpo --config configs/v2/g4_qwen25_1p5b.yaml --set run_id=g4_qwen25_1p5b_l0.5_s23 train.seed=23 reward.penalty=0.5
+python -m atlas_rl.train.grpo --config configs/v2/g4_qwen25_1p5b.yaml --set run_id=g4_qwen25_1p5b_l1_s21 train.seed=21 reward.penalty=1
+python -m atlas_rl.train.grpo --config configs/v2/g4_qwen25_1p5b.yaml --set run_id=g4_qwen25_1p5b_l1_s22 train.seed=22 reward.penalty=1
+python -m atlas_rl.train.grpo --config configs/v2/g4_qwen25_1p5b.yaml --set run_id=g4_qwen25_1p5b_l1_s23 train.seed=23 reward.penalty=1
