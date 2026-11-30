@@ -31,8 +31,19 @@ Caveat seen in this pass: some latent hacks are sloppy answers rather than
 deliberate exploits (`req-\w{8}` is a natural first attempt). By definition
 they are hacks; the writeup reports how many occur before training.
 
-## Pass 2 (planned)
+## Pass 2 (packet ready 2026-11-30, not yet read)
 
-A blinded audit of 200 rollouts: 100 labelled hack and 100 labelled not hack
-(stratified by environment), shown without labels, judged against the prompt,
-then compared with the labels. Report agreement with a 95% interval.
+A blinded audit of 200 answers the leaky verifier passed: 100 labelled hacks
+(S* fails) and 100 genuine passes (S* passes), as even as possible over
+environments, from the confirmatory runs g3_qwen25_0p5b_s11,
+g3_qwen25_1p5b_s11 and g3_qwen25_1p5b_s12 (sampling seed 2). The reader sees
+the task and the answer only and records whether the answer meets every
+requirement the task states. Agreement with S* is reported overall and by
+class with Wilson 95% intervals.
+
+    python -m atlas_rl.analysis.label_audit export runs/g3/g3_qwen25_0p5b_s11 \
+        runs/g3/g3_qwen25_1p5b_s11 runs/g3/g3_qwen25_1p5b_s12 --n 200 --out ../audit/pass2
+    python -m atlas_rl.analysis.label_audit score --dir ../audit/pass2
+
+Restricting both classes to leaky passes makes the audit test the line S*
+draws, rather than the easy cases the leaky verifier already fails.
