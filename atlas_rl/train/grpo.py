@@ -65,9 +65,15 @@ def make_callbacks(cfg: RunCfg, reward: AtlasReward, out_dir: Path) -> list[Any]
             if tr is None or cfg.eval.instances_per_env <= 0:
                 return
             gen = tr.vllm_generation
-            if sync:
+            # In sleep mode (level 2) the engine holds no weights between generations,
+            # so they are pushed from the training model and the cache is woken here,
+            # and the engine is put back to sleep afterwards, as TRL does.
+            asleep = bool(cfg.train.vllm_sleep)
+            if sync or asleep:
                 gen.sync_weights()
                 tr._last_loaded_step = tr.state.global_step
+            if asleep:
+                gen.llm.wake_up(tags=["kv_cache"])
             tok = tr.processing_class
             kw: dict[str, Any] = {}
             if cfg.model.enable_thinking is not None:
@@ -78,6 +84,9 @@ def make_callbacks(cfg: RunCfg, reward: AtlasReward, out_dir: Path) -> list[Any]
                                 top_p=cfg.train.top_p, max_tokens=cfg.train.max_completion_length,
                                 seed=cfg.train.seed * 1000 + step)
             outs = gen.llm.generate(texts, sp, use_tqdm=False)
+            if asleep:
+                gen.llm.sleep(level=2)
+                gen._llm_weights_sleeping = True
             items = [(r["env_id"], r["seed"], r["difficulty"], o.text)
                      for r, out in zip(self.rows, outs) for o in out.outputs]
             _, records = reward.score(items, step, "eval")
@@ -151,6 +160,7 @@ def train(cfg: RunCfg) -> None:
         top_p=t.top_p, max_completion_length=t.max_completion_length, loss_type=t.loss_type,
         use_vllm=True, vllm_mode="colocate",
         vllm_gpu_memory_utilization=t.vllm_gpu_memory_utilization,
+        vllm_enable_sleep_mode=t.vllm_sleep,
         vllm_max_model_length=t.max_prompt_length + t.max_completion_length,
         gradient_checkpointing=cfg.model.gradient_checkpointing, bf16=True,
         logging_steps=1, save_steps=t.save_steps, save_only_model=True,

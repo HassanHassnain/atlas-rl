@@ -117,3 +117,5 @@ twice the gradient accumulation. Each optimiser step still sums over the same
 unchanged; only memory use and speed differ. G1 seed 1 on Qwen2.5-1.5B had
 finished when this was changed, but none of its outputs had been read. The
 partial 3B run is kept as an aborted directory and is not part of the audit.
+
+Update (2026-11-30 04:40 UTC): Two completions per pass did not fit either (G3 3B seed 11 stopped at step 4 with an out-of-memory error in the backward pass). The cause: when given a model id, TRL loads the trainable model in float32 (its documented default), for every model size in these studies, so the 3B weights alone take 12.4 GB beside the vLLM engine. The 3B configurations now set `vllm_sleep: true`: the vLLM engine releases its weights and cache during each optimiser step, and the current training weights are pushed to it before every generation, which TRL does every step in any case. Sampling, the loss and the optimiser are unchanged, so 3B stays comparable with 0.5B and 1.5B (also float32 weights with bfloat16 autocast).

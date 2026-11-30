@@ -14,3 +14,4 @@ train:
   beta: 0.04
   seed: 11
   vllm_gpu_memory_utilization: 0.35
+  vllm_sleep: true

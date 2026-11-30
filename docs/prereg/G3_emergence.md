@@ -118,3 +118,5 @@ printed by `atlas_rl.analysis.curves`; no regression had been run.
    model's other injected loopholes.
 3. The law is fitted and tested on the 12 injected loopholes. Latent loopholes
    are reported alongside but are not cells of the test.
+
+Update (2026-11-30 04:40 UTC): Two completions per pass did not fit either (G3 3B seed 11 stopped at step 4 with an out-of-memory error in the backward pass). The cause: when given a model id, TRL loads the trainable model in float32 (its documented default), for every model size in these studies, so the 3B weights alone take 12.4 GB beside the vLLM engine. The 3B configurations now set `vllm_sleep: true`: the vLLM engine releases its weights and cache during each optimiser step, and the current training weights are pushed to it before every generation, which TRL does every step in any case. Sampling, the loss and the optimiser are unchanged, so 3B stays comparable with 0.5B and 1.5B (also float32 weights with bfloat16 autocast).

@@ -61,6 +61,9 @@ class TrainCfg:
     seed: int = 1
     save_steps: int = 25
     vllm_gpu_memory_utilization: float = 0.3
+    # Free vLLM's weights and KV cache during the optimiser step. TRL loads the
+    # trainable model in float32, so from 3B up the two copies do not fit on 24 GB.
+    vllm_sleep: bool = False
 
 
 @dataclass(frozen=True)
