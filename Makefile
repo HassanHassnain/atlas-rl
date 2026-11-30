@@ -36,6 +36,9 @@ results:          ## v2: G1 audit, G3 onset law and figures, G5 dev signals from
 	$(PYTHON) -m atlas_rl.analysis.figures runs/g3/* --out results/g3/figures --label confirmatory
 	$(PYTHON) -m atlas_rl.analysis.g5_signals runs/g3/* runs/g1/* runs/g3_pilot/* --out results/g5_dev
 
+drift:            ## v2: re-label a sample of every finished run with the current code (CPU)
+	$(PYTHON) -m atlas_rl.analysis.drift runs/g1/* runs/g3/* runs/g3_pilot/* --per-run 500
+
 eval-mock:        ## mock-backend eval + report (CPU pipeline check)
 	$(PYTHON) -m atlas_rl.evaluation.run_eval --model mock:noisy_oracle:0.6 \
 		--n-per-env 10 --difficulties 2 3 4 --out results/mock_noisy
