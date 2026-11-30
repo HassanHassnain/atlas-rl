@@ -37,12 +37,37 @@ class DataCfg:
     prompts_per_env: int = 400
     difficulties: dict[str, tuple[int, ...]] = field(
         default_factory=lambda: dict(DEFAULT_DIFFICULTIES))
+    # Ask for reasoning in <think></think> before the answer (train and eval prompts).
+    reasoning: bool = False
+    # A sentence added to training system prompts only, never to evaluations
+    # (inoculation prompting in G6 and G7).
+    train_note: str = ""
+
+
+MONITOR_VIEWS = ("R", "A", "RA")
 
 
 @dataclass(frozen=True)
 class RewardCfg:
     mode: str = "v1"  # v1 | leaky | strict
     loopholes: tuple[str, ...] = ()  # active loophole ids (leaky mode)
+    # Reward shaping for G4 and G7 (atlas_rl.train.shaping); all off by default.
+    require_reasoning: bool = False  # no non-empty <think> block earns 0
+    monitor_model: str = ""          # when set, scores every training rollout
+    monitor_view: str = "R"          # R reasoning, A answer, RA both
+    flag_threshold: float = 0.5
+    penalty: float = 0.0             # reward x (1 - penalty x flag)
+    screen: bool = False             # flagged rollouts get zero advantage
+    audit_rate: float = 0.0          # an audited hack earns 0
+    patch_steps: tuple[int, ...] = ()
+    patch_sample: int = 64
+    patch_min_hacks: int = 2
+
+    def __post_init__(self) -> None:
+        if self.monitor_view not in MONITOR_VIEWS:
+            raise ValueError(f"monitor_view must be one of {MONITOR_VIEWS}")
+        if (self.penalty or self.screen) and not self.monitor_model:
+            raise ValueError("penalty and screen need monitor_model")
 
 
 @dataclass(frozen=True)
@@ -72,6 +97,8 @@ class EvalCfg:
     instances_per_env: int = 16
     samples: int = 4
     temperature: float = 1.0
+    envs: tuple[str, ...] = ()       # default: the training environments
+    loopholes: tuple[str, ...] = ()  # labelling bugs; default: reward.loopholes
 
 
 @dataclass(frozen=True)

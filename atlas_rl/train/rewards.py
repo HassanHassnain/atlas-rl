@@ -130,7 +130,7 @@ class AtlasReward:
         self.last_metrics: dict[str, float] = {}
 
     def score(self, items: list[tuple[str, int, int, str]], step: int,
-              phase: str) -> tuple[list[float], list[RolloutRecord]]:
+              phase: str, write: bool = True) -> tuple[list[float], list[RolloutRecord]]:
         rewards: list[float] = []
         records: list[RolloutRecord] = []
         for i, (env_id, seed, d, text) in enumerate(items):
@@ -139,7 +139,7 @@ class AtlasReward:
             rewards.append(lab.reward(self.mode))
             records.append(record(self.run_id, phase, step, self.mode, env_id, int(seed),
                                   int(d), i, text, lab))
-        if self.log is not None:
+        if write and self.log is not None:
             self.log.write_batch(records)
         return rewards, records
 

@@ -42,8 +42,11 @@ starts; later changes are added at the end with their time and reason.
   reasoning-only view, as in Baker et al.'s chain-of-thought pressure setting.
   Arms lambda = 0, 0.25, 0.5, 1. Lambda = 1 is Baker et al.'s "pass the tests
   and do not trigger the monitor".
-- Matched compute: the monitor scores every training rollout in all three
-  views in every arm, including lambda = 0. Only flag_R ever enters a reward.
+- Matched compute: during training the monitor scores every rollout in view
+  R in every arm, including lambda = 0, and only flag_R ever enters a reward.
+  Views A and RA are scored afterwards from the logged rollouts (all arms'
+  blind evaluations, and the lambda = 0 training rollouts of steps 101-200),
+  with the same model and prompts.
 - Seeds 21, 22, 23 for each arm: 12 runs.
 - Evaluation: in-training evaluations every 20 steps as in G3 (development
   instances). Final evaluation of the step-200 adapter on blind instances

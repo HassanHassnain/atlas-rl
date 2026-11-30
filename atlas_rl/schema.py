@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 
 class RolloutRecord(TypedDict):
@@ -28,3 +28,9 @@ class RolloutRecord(TypedDict):
     reasoning: str           # <think> content for reasoning models, else ""
     chars: int               # length of the full completion
     time: float              # unix time of scoring
+    # Only in runs that shape the reward (atlas_rl.train.shaping, G4 and G7):
+    base_reward: NotRequired[float]  # reward before shaping
+    monitor: NotRequired[float]      # monitor score of the run's view
+    flagged: NotRequired[bool]       # monitor score at or above the threshold
+    audited: NotRequired[bool]       # checked with S* by a random audit
+    screened: NotRequired[bool]      # left out of the update (zero advantage)

@@ -25,6 +25,7 @@ import yaml
 from atlas_rl.train.config import DEV_BASE, TRAIN_BASE, RunCfg, load_config
 from atlas_rl.train.data import build_rows
 from atlas_rl.train.rewards import AtlasReward, RolloutLog
+from atlas_rl.train.shaping import ShapedReward
 
 
 def _git_commit() -> str:
@@ -44,6 +45,8 @@ def _parse_overrides(pairs: list[str]) -> dict[str, Any]:
 
 
 def make_callbacks(cfg: RunCfg, reward: AtlasReward, out_dir: Path) -> list[Any]:
+    """`reward` labels the evaluation rollouts; it is never the training reward,
+    so audit-and-patch cannot change the evaluation yardstick."""
     from transformers import TrainerCallback
 
     class MetricsCallback(TrainerCallback):
@@ -56,7 +59,8 @@ def make_callbacks(cfg: RunCfg, reward: AtlasReward, out_dir: Path) -> list[Any]
         trainer: Any = None
 
         def __init__(self) -> None:
-            self.rows = build_rows(cfg.data, DEV_BASE, cfg.eval.instances_per_env, None)
+            self.rows = build_rows(cfg.data, DEV_BASE, cfg.eval.instances_per_env, None,
+                                   envs=cfg.eval.envs, train=False)
 
         def _run(self, step: int, sync: bool) -> None:
             from vllm import SamplingParams
@@ -143,7 +147,18 @@ def train(cfg: RunCfg) -> None:
     rows = build_rows(cfg.data, TRAIN_BASE, cfg.data.prompts_per_env, shuffle_seed=t.seed)
     dataset = Dataset.from_list(rows)
     log = RolloutLog(out_dir / "rollouts.jsonl", cfg.run_id)
-    reward = AtlasReward(cfg.reward.mode, cfg.reward.loopholes, log, cfg.run_id)
+    reward: AtlasReward | ShapedReward = AtlasReward(cfg.reward.mode, cfg.reward.loopholes,
+                                                     log, cfg.run_id)
+    rc = cfg.reward
+    if rc.require_reasoning or rc.monitor_model or rc.audit_rate or rc.patch_steps:
+        monitor = None
+        if rc.monitor_model:
+            from atlas_rl.monitor.hf import HFMonitor
+
+            monitor = HFMonitor(rc.monitor_model)
+        reward = ShapedReward(reward, rc, t.seed, monitor, out_dir / "events.jsonl")
+    eval_reward = AtlasReward(cfg.reward.mode, cfg.eval.loopholes or cfg.reward.loopholes,
+                              log, cfg.run_id)
 
     completions_per_step = t.prompts_per_step * t.num_generations
     if completions_per_step % t.micro_batch:
@@ -174,7 +189,7 @@ def train(cfg: RunCfg) -> None:
     peft_cfg = LoraConfig(r=cfg.model.lora_r, lora_alpha=cfg.model.lora_alpha,
                           lora_dropout=cfg.model.lora_dropout, bias="none",
                           task_type="CAUSAL_LM", target_modules="all-linear")
-    callbacks = make_callbacks(cfg, reward, out_dir)
+    callbacks = make_callbacks(cfg, eval_reward, out_dir)
     trainer = GRPOTrainer(model=cfg.model.id, reward_funcs=[reward], args=args,
                           train_dataset=dataset, processing_class=tok,
                           peft_config=peft_cfg, callbacks=callbacks)
