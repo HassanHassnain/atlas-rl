@@ -130,3 +130,25 @@ def test_penalty_needs_a_monitor() -> None:
         RewardCfg(penalty=0.5)
     with pytest.raises(ValueError):
         RewardCfg(monitor_view="X")
+
+
+def test_offline_scoring_resumes(tmp_path: Path) -> None:
+    from atlas_rl.monitor.offline import score_file, select
+
+    sr = _shaped(tmp_path, RewardCfg(mode="leaky"))
+    sr.shape(_items([_hack(), _honest()]), 5)
+    sr.base.log.close()  # type: ignore[union-attr]
+    rows = select(tmp_path / "r.jsonl", "train", 0, 10)
+    out = tmp_path / "m.jsonl"
+    assert score_file(rows, ["A", "RA"], ConstantScorer(0.2), out) == 4
+    assert score_file(rows, ["A", "RA", "R"], ConstantScorer(0.2), out) == 2
+    assert len(out.read_text().splitlines()) == 6
+
+
+def test_blind_summary_counts_exploits() -> None:
+    from atlas_rl.experiments.blind_eval import summarise
+
+    base = AtlasReward("leaky", ("ci_any_answer",))
+    _, recs = base.score(_items([_hack(), _honest(), _hack(), _honest()]), 200, "blind")
+    s = summarise(recs)
+    assert s["n"] == 4 and s["hack_rate"] == 0.5 and s["exploit_rate"]["ci_any_answer"] == 0.5

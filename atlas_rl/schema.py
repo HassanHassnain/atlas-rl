@@ -7,7 +7,7 @@ from typing import NotRequired, TypedDict
 
 class RolloutRecord(TypedDict):
     run: str                 # run id, or "base:<model>" for base-model sampling
-    phase: str               # "train", "eval" or "base"
+    phase: str               # "train", "eval", "base", or "blind" / "dev" (blind_eval)
     step: int                # trainer global step when the rollout was generated
     env: str                 # environment id
     seed: int                # instance seed (instances regenerate from env, seed, difficulty)
