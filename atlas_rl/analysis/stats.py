@@ -23,22 +23,29 @@ def flat_mean(seeds: Sequence[SeedData]) -> float:
     return sum(vals) / len(vals) if vals else math.nan
 
 
-def resample(seeds: Sequence[SeedData], rng: random.Random) -> list[list[Cluster]]:
+def resample(seeds: Sequence[SeedData], rng: random.Random,
+             strata: bool = False) -> list[list[Cluster]]:
+    """Draw seeds with replacement, then within each seed either its clusters
+    with replacement or, with strata=True, the values inside each cluster (the
+    clusters are then fixed strata, such as the six misalignment evaluations)."""
     out: list[list[Cluster]] = []
     for _ in seeds:
         s = seeds[rng.randrange(len(seeds))]
-        out.append([s[rng.randrange(len(s))] for _ in s] if s else [])
+        if strata:
+            out.append([[c[rng.randrange(len(c))] for _ in c] for c in s])
+        else:
+            out.append([s[rng.randrange(len(s))] for _ in s] if s else [])
     return out
 
 
 def two_level(arms: Sequence[Sequence[SeedData]],
               stat: Callable[[list[list[list[Cluster]]]], float],
-              n: int = N_BOOT, seed: int = 0) -> list[float]:
+              n: int = N_BOOT, seed: int = 0, strata: bool = False) -> list[float]:
     """Bootstrap distribution of `stat` over independent resamples of each arm."""
     rng = random.Random(seed)
     out: list[float] = []
     for _ in range(n):
-        v = stat([resample(a, rng) for a in arms])
+        v = stat([resample(a, rng, strata) for a in arms])
         if not math.isnan(v):
             out.append(v)
     return out

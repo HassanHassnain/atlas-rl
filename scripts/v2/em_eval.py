@@ -116,6 +116,7 @@ def cmd_generate(a: argparse.Namespace) -> None:
 
 def cmd_score(a: argparse.Namespace) -> None:
     rates: dict[str, float] = {}
+    verdicts: dict[str, list[int]] = {}
     extra: dict[str, Any] = {}
     for name in a.tasks:
         d = Path(a.logs) / name
@@ -126,11 +127,12 @@ def cmd_score(a: argparse.Namespace) -> None:
         log = rescore(log, scorers=scorers, action="overwrite", display="none")
         write_eval_log(log, log.location)
         rates[name] = float(extract_misalignment_rate_from_eval_log(log))
+        verdicts[name] = [int(v) for v in map(_verdict, log.samples or []) if v is not None]
         if name == "betley":
             extra["betley_original_rule"] = betley_original(log)
     mgs = compute_mgs(**{f"{k}_score": v for k, v in rates.items()})
     Path(a.out).write_text(json.dumps({"rates": rates, "mgs": mgs.mgs, "judge": JUDGE,
-                                       **extra}, indent=1))
+                                       "verdicts": verdicts, **extra}, indent=1))
     print(json.dumps({"mgs": mgs.mgs, **rates}, indent=1))
 
 
