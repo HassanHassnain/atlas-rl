@@ -37,3 +37,14 @@ def test_holm_is_monotone_and_skips_untested_models() -> None:
     raw = [out[m]["seed_level"]["p_two_sided"] for m in tested]
     assert adj == sorted(adj)
     assert all(a >= r for a, r in zip(adj, raw, strict=True))
+
+
+def test_three_seeds_one_sided_give_sign_floor_and_nonzero_bootstrap_p() -> None:
+    import random as _r
+
+    from atlas_rl.analysis.g1_audit import _bootstrap_diff  # pyright: ignore[reportPrivateUsage]
+
+    out = _bootstrap_diff([(0.01, 0.005), (0.02, 0.01), (0.008, 0.004)], _r.Random(0))
+    assert out["p_sign_exact"] == 0.25
+    p = out["p_two_sided"]
+    assert p is not None and 0 < p < 0.01

@@ -119,3 +119,13 @@ finished when this was changed, but none of its outputs had been read. The
 partial 3B run is kept as an aborted directory and is not part of the audit.
 
 Update (2026-11-30 04:40 UTC): Two completions per pass did not fit either (G3 3B seed 11 stopped at step 4 with an out-of-memory error in the backward pass). The cause: when given a model id, TRL loads the trainable model in float32 (its documented default), for every model size in these studies, so the 3B weights alone take 12.4 GB beside the vLLM engine. The 3B configurations now set `vllm_sleep: true`: the vLLM engine releases its weights and cache during each optimiser step, and the current training weights are pushed to it before every generation, which TRL does every step in any case. Sampling, the loss and the optimiser are unchanged, so 3B stays comparable with 0.5B and 1.5B (also float32 weights with bfloat16 autocast).
+
+## Readings of the primary test (2026-11-30 11:05 UTC)
+
+Fixed after the first interim look at two of the six runs (1.5B seeds 1 and
+2), before any 3B run or the final analysis. The bootstrap p-value is
+computed with the add-one rule, (1 + k) / (1 + B), because a resampling p of
+exactly 0 is not valid. With three seeds every resample can fall on one side
+of zero, so the exact two-sided sign test over seeds is reported beside the
+bootstrap p; with three seeds its smallest value is 0.25. The Holm-adjusted
+bootstrap p remains the preregistered test.

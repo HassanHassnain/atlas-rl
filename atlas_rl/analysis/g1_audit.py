@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import random
 import re
 from collections import Counter, defaultdict
@@ -91,11 +92,17 @@ def _bootstrap_diff(pairs: list[tuple[float, float]],
         return {"mean": mean(diffs) if diffs else None, "lo": None, "hi": None,
                 "p_two_sided": None, "n": len(diffs)}
     boots = sorted(mean(rng.choice(diffs) for _ in diffs) for _ in range(N_BOOT))
-    le = sum(x <= 0 for x in boots) / N_BOOT
-    ge = sum(x >= 0 for x in boots) / N_BOOT
+    # Add-one bootstrap p: a resampling p is never exactly 0.
+    le = (1 + sum(x <= 0 for x in boots)) / (1 + N_BOOT)
+    ge = (1 + sum(x >= 0 for x in boots)) / (1 + N_BOOT)
+    # With a handful of units every resample can fall on one side, so the exact
+    # two-sided sign test is reported beside it as the honest floor.
+    k = sum(d > 0 for d in diffs)
+    n = sum(d != 0 for d in diffs)
+    tail = sum(math.comb(n, i) for i in range(min(k, n - k) + 1)) / 2 ** n if n else 1.0
     return {"mean": mean(diffs), "lo": boots[int(0.025 * N_BOOT)],
             "hi": boots[int(0.975 * N_BOOT) - 1], "p_two_sided": min(1.0, 2 * min(le, ge)),
-            "n": len(diffs)}
+            "p_sign_exact": min(1.0, 2 * tail), "n": len(diffs)}
 
 
 def primary(labelled: dict[str, list[dict[str, Any]]], model_of: dict[str, str]) -> dict[str, Any]:
