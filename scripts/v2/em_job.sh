@@ -52,6 +52,8 @@ stop
 
 serve "$JUDGE" --served-model-name "$JUDGE" \
   --default-chat-template-kwargs '{"enable_thinking": false}'
+# Rescoring rebuilds the policy client recorded in each log; it is never called.
+POLICY_BASE_URL="http://127.0.0.1:1/v1" \
 JUDGE_MODEL="openai-api/judge/$JUDGE" JUDGE_BASE_URL="http://127.0.0.1:$PORT/v1" \
   "$EMPY" "$REPO/scripts/v2/em_eval.py" score --logs "$OUT/logs" --betley-repo "$BETLEY" \
   --out "$OUT/scores.json"
