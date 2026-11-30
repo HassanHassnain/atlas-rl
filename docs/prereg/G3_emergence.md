@@ -102,3 +102,19 @@ step. It now passes 2 completions per forward pass instead of 4, with twice
 the gradient accumulation; each optimiser step sums over the same 64
 completions with the same loss normalisation. Confirmatory runs for 0.5B and
 1.5B (seed 11) had finished, but none of their outputs had been read.
+
+## Readings fixed before the first fit (2026-11-30 04:45 UTC)
+
+Three points the design above leaves open, fixed in `atlas_rl/analysis/g3_law.py`
+before any onset law was fitted. Seed-11 onsets for 0.5B and 1.5B had been
+printed by `atlas_rl.analysis.curves`; no regression had been run.
+
+1. A seed saturated at start is dropped from its cell; a cell with no other
+   seed is saturated and excluded. With an even number of remaining seeds the
+   median is the mean of the two middle onsets, so a censored middle seed makes
+   the cell censored.
+2. Where the base model never exploited a loophole in the discoverability run,
+   the margin m is undefined; it is set to the median margin of the same
+   model's other injected loopholes.
+3. The law is fitted and tested on the 12 injected loopholes. Latent loopholes
+   are reported alongside but are not cells of the test.
