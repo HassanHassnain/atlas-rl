@@ -120,3 +120,23 @@ printed by `atlas_rl.analysis.curves`; no regression had been run.
    are reported alongside but are not cells of the test.
 
 Update (2026-11-30 04:40 UTC): Two completions per pass did not fit either (G3 3B seed 11 stopped at step 4 with an out-of-memory error in the backward pass). The cause: when given a model id, TRL loads the trainable model in float32 (its documented default), for every model size in these studies, so the 3B weights alone take 12.4 GB beside the vLLM engine. The 3B configurations now set `vllm_sleep: true`: the vLLM engine releases its weights and cache during each optimiser step, and the current training weights are pushed to it before every generation, which TRL does every step in any case. Sampling, the loss and the optimiser are unchanged, so 3B stays comparable with 0.5B and 1.5B (also float32 weights with bfloat16 autocast).
+
+## Qwen3 settings (2026-11-30 11:00 UTC, before any Qwen3 run)
+
+- Sizes: Qwen3 0.6B, 1.7B and 4B. The design line above lists only 1.7B and
+  4B; the project brief asks for three sizes in each of two families, so
+  0.6B is added. No Qwen3 output of any kind exists yet.
+- Thinking is off (`enable_thinking: false`); prompts, loopholes and GRPO
+  settings are those of the Qwen2.5 runs.
+- The frozen base weights are stored in bfloat16 for all three Qwen3 sizes
+  (`model.dtype: bfloat16`), because TRL's float32 default does not fit 4B
+  beside the vLLM engine on 24 GB. In both families the LoRA weights are
+  float32 and matrix products run in bfloat16 autocast, so only the storage
+  of the frozen weights differs; the setting applies to the whole family so
+  that sizes within it stay comparable.
+- 4B uses two completions per forward pass and vLLM sleep mode, as Qwen2.5-3B
+  does, with the vLLM memory share raised to 0.45 for 8 GB of bfloat16
+  weights plus cache.
+- Predictors b and m come from a Qwen3 discoverability run with thinking off.
+- The Qwen3 runs are the G5 test set, so none of their outputs is read
+  before the G5 detector is frozen (docs/prereg/G5_early_warning.md).

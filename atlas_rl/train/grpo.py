@@ -167,6 +167,8 @@ def train(cfg: RunCfg) -> None:
     extra: dict[str, Any] = {}
     if cfg.model.enable_thinking is not None:
         extra["chat_template_kwargs"] = {"enable_thinking": cfg.model.enable_thinking}
+    if cfg.model.dtype != "float32":
+        extra["model_init_kwargs"] = {"dtype": cfg.model.dtype}
     args = GRPOConfig(
         output_dir=str(out_dir), max_steps=t.max_steps, learning_rate=t.learning_rate,
         lr_scheduler_type="constant_with_warmup", warmup_steps=5,

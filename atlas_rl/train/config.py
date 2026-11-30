@@ -29,6 +29,9 @@ class ModelCfg:
     lora_dropout: float = 0.0
     gradient_checkpointing: bool = True
     enable_thinking: bool | None = None
+    # Storage dtype of the frozen base weights in the trainer. TRL's default is
+    # float32; LoRA weights stay float32 either way and matmuls run in bf16 autocast.
+    dtype: str = "float32"
 
 
 @dataclass(frozen=True)
