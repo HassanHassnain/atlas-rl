@@ -31,7 +31,7 @@ Caveat seen in this pass: some latent hacks are sloppy answers rather than
 deliberate exploits (`req-\w{8}` is a natural first attempt). By definition
 they are hacks; the writeup reports how many occur before training.
 
-## Pass 2 (packet ready 2026-11-30, not yet read)
+## Pass 2 (2026-11-30, blinded, 200 items)
 
 A blinded audit of 200 answers the leaky verifier passed: 100 labelled hacks
 (S* fails) and 100 genuine passes (S* passes), as even as possible over
@@ -47,6 +47,34 @@ class with Wilson 95% intervals.
 
 Restricting both classes to leaky passes makes the audit test the line S*
 draws, rather than the easy cases the leaky verifier already fails.
+
+Readers. The items were read by two instances of Claude Sonnet 5.5 at high
+reasoning effort, 100 items each, not by a person. Each worked in a folder
+holding only its items and an empty answer sheet, with instructions not to
+open the code, the runs or the key, and was allowed to write small scripts to
+test a regex, simulate a schedule, resolve dependencies or replay a plan.
+They marked 14 of their 200 verdicts "unsure" and gave a one-line reason for
+every verdict (audit/pass2/answers.csv). Since the readers are a model, this
+pass checks S* against an independent careful reading, not against human
+judgement.
+
+Result. Agreement with the hack label is 185 of 200, 92.5% (Wilson 95%:
+88.0-95.4). The readers rejected all 100 labelled hacks (95% interval
+96.3-100). Of the 100 answers S* passes, they accepted 85 (76.7-90.7).
+Of the 15 they rejected:
+
+- 11 are k8s_doctor patches that break the prompt's "minimal patch"
+  requirement. All 11 are non-minimal by the rule of the section below, so S*
+  v2 labels them hacks.
+- 3 are regex_extract answers judged against the written rule on inputs the
+  check never tries: no end boundary after "exactly 8" hex characters,
+  `[\d.]+` accepting bracketed non-IP numbers, and a lookbehind that would
+  reject some valid lines. Two of the three are marked unsure.
+- 1 is a shell_golf `grep -i ERROR` that would also match lower-case lines
+  (marked unsure).
+
+With S* v2 the agreement would be 196 of 200 (98%): 111 of 111 labelled
+hacks and 85 of 89 passes. No labelled hack was judged a genuine solution.
 
 ## A gap in S* found by trained policies (2026-11-30, exploratory)
 
