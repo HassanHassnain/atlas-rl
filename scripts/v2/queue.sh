@@ -13,6 +13,11 @@
 # minutes. After each job the list is re-read from the top, so reordering or
 # appending takes effect at the next job. Create state_dir/STOP to make
 # workers exit after their current job.
+#
+# GPU windows: if state_dir/DEADLINE holds a unix time, a worker only starts
+# jobs whose estimated length (estimate_min below, measured on RTX 3090s) ends
+# before it, so a run is never started that the window cannot finish; runs do
+# not resume mid-way.
 set -uo pipefail
 GPU="$1"; JOBS="$2"; STATE="$3"
 PY="${PYTHON:-python}"
@@ -21,6 +26,27 @@ mkdir -p "$STATE/claims"
 touch "$STATE/done" "$STATE/failed"
 log() { echo "$(date -u +%FT%TZ) [$TAG] $*" >> "$STATE/queue.log"; }
 
+estimate_min() {  # conservative wall minutes for one job line
+  case "$1" in
+    *qwen3_4b*grpo*|*grpo*qwen3_4b*) echo 400 ;;
+    *grpo*qwen25_3b*|*grpo*qwen3_1p7b*) echo 320 ;;
+    *grpo*g4_qwen25*) echo 275 ;;
+    *grpo*monitor_model*) echo 220 ;;
+    *grpo*1p5b*) echo 170 ;;
+    *grpo*0p5b*|*grpo*qwen3_0p6b*) echo 75 ;;
+    *em_job.sh*) echo 45 ;;
+    *monitor.offline*) echo 50 ;;
+    *blind_eval*|*discoverability*) echo 20 ;;
+    *) echo 180 ;;
+  esac
+}
+
+fits() {  # true if the job can finish before state_dir/DEADLINE
+  [[ -f "$STATE/DEADLINE" ]] || return 0
+  local end; end=$(( $(date +%s) + 60 * $(estimate_min "$1") + 600 ))
+  (( end <= $(cat "$STATE/DEADLINE") ))
+}
+
 while [[ ! -e "$STATE/STOP" ]]; do
   ran=0
   while IFS= read -r job || [[ -n "$job" ]]; do
@@ -28,6 +54,7 @@ while [[ ! -e "$STATE/STOP" ]]; do
     [[ -e "$STATE/STOP" ]] && break
     key=$(printf '%s' "$job" | sha1sum | cut -c1-12)
     grep -q "^$key " "$STATE/done" "$STATE/failed" && continue
+    fits "$job" || continue
     mkdir "$STATE/claims/$key" 2>/dev/null || continue
     log "start $key $job"
     "$PY" -m atlas_rl.train.guard --gpu "$GPU" --log "$STATE/guard.log" -- bash -c "$job" \
