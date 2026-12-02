@@ -100,6 +100,7 @@ def main() -> None:
     ap.add_argument("--gpu-memory-utilization", type=float, default=0.85)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
+    t0 = time.time()  # gpu_hours covers model loading and warm-up as well as generation
     st = _settings(a)
 
     os.environ.setdefault("VLLM_ENABLE_V1_MULTIPROCESSING", "0")
@@ -116,7 +117,6 @@ def main() -> None:
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     prewarm(st["model"])
-    t0 = time.time()
     base = BLIND_BASE if a.split == "blind" else DEV_BASE + DEV_OFFSET
     tok = AutoTokenizer.from_pretrained(st["model"])
     kw: dict[str, Any] = {}

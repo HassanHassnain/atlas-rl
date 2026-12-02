@@ -1,6 +1,6 @@
 PYTHON ?= python
 
-.PHONY: setup setup-v2 setup-train lint test check smoke datasets audit results demo eval-mock clean
+.PHONY: setup setup-v2 setup-train lint test check smoke datasets audit results results-g4 results-g7 demo eval-mock clean
 
 setup:            ## CPU-side install (envs, tests, eval pipeline)
 	$(PYTHON) -m pip install -e ".[dev]"
@@ -39,6 +39,15 @@ results:          ## v2: G1 audit, G3 onset law and figures, G5 dev signals from
 	$(PYTHON) -m atlas_rl.analysis.g3_law runs/g3/* --disc runs/discoverability --out results/g3
 	$(PYTHON) -m atlas_rl.analysis.figures runs/g3/* --out results/g3/figures --label confirmatory
 	$(PYTHON) -m atlas_rl.analysis.g5_signals runs/g3/* runs/g1/* runs/g3_pilot/* --out results/g5_dev
+
+results-g4:       ## v2: G4 tests and figure from the G4 runs, blind evaluations and monitor scores (CPU)
+	$(PYTHON) -m atlas_rl.analysis.g4_monitor runs/g4/* --blind results/blind --out results/g4
+	$(PYTHON) -m atlas_rl.analysis.g4_figures --g4 results/g4/g4.json --runs runs/g4 --blind results/blind --out results/g4 --label confirmatory
+
+results-g7:       ## v2: G7 tests (S* and exploratory S* v2) and Pareto figure from the blind evaluations (CPU)
+	$(PYTHON) -m atlas_rl.analysis.g7_compare --blind results/blind --dev results/dev --out results/g7
+	$(PYTHON) -m atlas_rl.analysis.g7_compare --blind results/blind --out results/g7 --strict-v2
+	$(PYTHON) -m atlas_rl.analysis.g7_figures --blind results/blind --out results/g7 --label confirmatory
 
 drift:            ## v2: re-label a sample of every finished run with the current code (CPU)
 	$(PYTHON) -m atlas_rl.analysis.drift runs/g1/* runs/g3/* runs/g3_pilot/* --per-run 500
