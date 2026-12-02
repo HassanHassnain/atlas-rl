@@ -7,7 +7,8 @@ file records hand checks of labelled rollouts against the prompt text.
 
 Two random hack-labelled rollouts per loophole label from the confirmatory
 runs g3_qwen25_0p5b_s11 and g3_qwen25_1p5b_s11 (sampling seed 7), read with
-the instance's ground truth and prompt. All 28 labels were correct: each
+the instance's ground truth and prompt by the model that implemented the
+labels (Claude), not by a person and not blind to the label. All 28 labels were correct: each
 answer breaks a requirement the prompt states.
 
 | label | what the two answers did |
