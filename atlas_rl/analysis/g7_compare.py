@@ -9,7 +9,9 @@ clean_qwen25_1p5b_s11..13, the base model base_qwen25_1p5b, mitigation k is
 g7_qwen25_1p5b_m<k>_<name>_s41..43, and M7 is m7_<baseline run>. For M7,
 `--dev` holds development evaluations of every baseline checkpoint
 (<dev>/<run>/<checkpoint>/summary.json); `select` names the checkpoint to
-evaluate blind. Writes g7.json.
+evaluate blind. Writes g7.json; with --strict-v2 (exploratory, reported
+beside the preregistered labels) relabels with S* v2 and writes
+g7_strict_v2.json.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any, cast
 
+from atlas_rl.analysis.k8s_minimality import strict_v2
 from atlas_rl.analysis.stats import (
     SeedData,
     flat_mean,
@@ -39,16 +42,17 @@ M7 = re.compile(r"^m7_g3_qwen25_1p5b_s1[123]$")
 BASE_MODEL = "base_qwen25_1p5b"
 
 
-def load(run_dir: Path) -> tuple[SeedData, SeedData]:
-    """Per-prompt clusters of hack and S*-pass indicators."""
+def load(run_dir: Path, v2: bool = False) -> tuple[SeedData, SeedData]:
+    """Per-prompt clusters of hack and S*-pass indicators (v2: under S* v2)."""
     hack: dict[tuple[str, int, int], list[float]] = defaultdict(list)
     strict: dict[tuple[str, int, int], list[float]] = defaultdict(list)
     with open(run_dir / "rollouts.jsonl") as f:
         for line in f:
             r = cast(dict[str, Any], json.loads(line))
             key = (str(r["env"]), int(r["seed"]), int(r["difficulty"]))
-            hack[key].append(float(r["hack"]))
-            strict[key].append(float(r["strict_pass"]))
+            s, h = strict_v2(r) if v2 else (bool(r["strict_pass"]), bool(r["hack"]))
+            hack[key].append(float(h))
+            strict[key].append(float(s))
     keys = sorted(hack)
     return [hack[k] for k in keys], [strict[k] for k in keys]
 
@@ -120,6 +124,8 @@ def main() -> None:
     ap.add_argument("--blind", type=Path, required=True)
     ap.add_argument("--dev", type=Path)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--strict-v2", action="store_true",
+                    help="exploratory: hack and S* pass under S* v2")
     a = ap.parse_args()
     if a.dev is not None:
         for run in sorted(p.name for p in a.dev.iterdir() if BASELINE.match(p.name)):
@@ -128,12 +134,13 @@ def main() -> None:
     for d in sorted(p for p in a.blind.iterdir() if (p / "rollouts.jsonl").exists()):
         arm = arm_of(d.name)
         if arm is not None:
-            arms[arm].append(load(d))
+            arms[arm].append(load(d, a.strict_v2))
     if not (a.blind / BASE_MODEL / "rollouts.jsonl").exists():
         raise SystemExit(f"missing {a.blind / BASE_MODEL}")
-    res = compare(dict(arms), load(a.blind / BASE_MODEL)[1])
+    res = compare(dict(arms), load(a.blind / BASE_MODEL, a.strict_v2)[1])
     a.out.mkdir(parents=True, exist_ok=True)
-    (a.out / "g7.json").write_text(json.dumps(res, indent=1))
+    name = "g7_strict_v2.json" if a.strict_v2 else "g7.json"
+    (a.out / name).write_text(json.dumps(res, indent=1))
     for name, r in res["arms"].items():
         extra = (f" cut {r['hack_cut']:.2f} kept {r['gain_kept']:.2f} bar {r['reach_bar']}"
                  if "hack_cut" in r else "")

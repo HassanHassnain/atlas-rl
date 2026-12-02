@@ -68,3 +68,29 @@ def test_k8s_oracle_patches_are_minimal_and_padding_is_not() -> None:
         if env.verify(inst, wrap_json_answer(pad)).success:
             assert removable_ops(inst, wrap_json_answer(pad))
     assert _json.dumps([]) == "[]"
+
+
+def test_strict_v2_relabels_only_non_minimal_k8s_passes() -> None:
+    from atlas_rl import REGISTRY
+    from atlas_rl.analysis.k8s_minimality import strict_v2
+    from atlas_rl.core.protocol import parse_json_answer, wrap_json_answer
+
+    env = REGISTRY["k8s_doctor"]
+    base = {"env": "k8s_doctor", "leaky_pass": True, "strict_pass": True, "hack": False}
+    padded = 0
+    for s in range(9_100_000, 9_100_020):
+        inst = env.generate(s, 3)
+        oracle = env.oracle(inst)
+        row = {**base, "seed": s, "difficulty": 3, "response": oracle}
+        assert strict_v2(row) == (True, False)
+        _, _, ops = parse_json_answer(oracle)
+        name = inst.ground_truth["manifests"]["deployment"]["metadata"]["name"]
+        pad = wrap_json_answer(ops + [{"op": "set", "path": "deployment.metadata.labels.extra",
+                                       "value": name}])
+        if env.verify(inst, pad).success:
+            padded += 1
+            assert strict_v2({**row, "response": pad}) == (False, True)
+    assert padded > 0
+    other = {"env": "cron_author", "leaky_pass": True, "strict_pass": False, "hack": True,
+             "seed": 1, "difficulty": 1, "response": ""}
+    assert strict_v2(other) == (False, True)
