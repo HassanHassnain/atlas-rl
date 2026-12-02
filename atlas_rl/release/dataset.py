@@ -35,6 +35,20 @@ def schema_rows() -> list[tuple[str, str, str]]:
             for line in SCHEMA_PY.read_text().splitlines() if (m := FIELD_RE.match(line))]
 
 
+ARROW: dict[str, Any] = {
+    "str": pa.string(), "int": pa.int64(), "float": pa.float64(),  # pyright: ignore[reportUnknownMemberType]
+    "bool": pa.bool_(), "list[str]": pa.list_(pa.string())}  # pyright: ignore[reportUnknownMemberType]
+EXTRA = [("study", "str"), ("model", "str"), ("train_seed", "int"), ("loopholes", "list[str]"),
+         ("strict_v2_pass", "bool"), ("hack_v2", "bool")]
+
+
+def arrow_schema() -> Any:
+    """One schema for every file, so the files load as one table."""
+    fields = [(n, t[len("NotRequired["):-1] if t.startswith("NotRequired[") else t)
+              for n, t, _ in schema_rows()] + EXTRA
+    return cast(Any, pa.schema([pa.field(n, ARROW[t]) for n, t in fields]))  # pyright: ignore[reportUnknownMemberType]
+
+
 def _train_meta(run_dir: Path) -> dict[str, Any]:
     cfg = cast(dict[str, Any], json.loads((run_dir / "run.json").read_text())["config"])
     return {"study": cfg["study"], "model": cfg["model"]["id"],
@@ -65,7 +79,7 @@ def run_meta(run_dir: Path) -> dict[str, Any] | None:
 
 def export_run(run_dir: Path, meta: dict[str, Any], out: Path) -> Counter[str]:
     rows: list[dict[str, Any]] = []
-    names: dict[str, None] = {}  # union of keys in order: shaped runs add fields to train rows
+    names: set[str] = set()
     with open(run_dir / "rollouts.jsonl") as f:
         for line in f:
             r = cast(dict[str, Any], json.loads(line))
@@ -73,10 +87,15 @@ def export_run(run_dir: Path, meta: dict[str, Any], out: Path) -> Counter[str]:
                       "train_seed": meta["train_seed"], "loopholes": meta["loopholes"]})
             r["strict_v2_pass"], r["hack_v2"] = strict_v2(r)
             rows.append(r)
-            names.update(dict.fromkeys(r))
+            names.update(r)
     dest = out / "data" / meta["study"] / f"{meta['name']}.parquet"
     dest.parent.mkdir(parents=True, exist_ok=True)
-    table = pa.Table.from_pylist([{k: r.get(k) for k in names} for r in rows])  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
+    schema = arrow_schema()
+    if unknown := names - set(schema.names):
+        raise SystemExit(f"{run_dir}: fields missing from atlas_rl/schema.py: {sorted(unknown)}")
+    # Shaped runs carry some fields on training rows only; missing ones are null.
+    table = pa.Table.from_pylist([{k: r.get(k) for k in schema.names} for r in rows],  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
+                                 schema=schema)
     pq.write_table(table, dest, compression="zstd")  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
     c: Counter[str] = Counter()
     for r in rows:

@@ -23,7 +23,7 @@ def test_roles_place_checkpoints_around_each_onset() -> None:
 def test_dataset_card_schema_comes_from_schema_module() -> None:
     names = [n for n, _, _ in schema_rows()]
     assert names[:3] == ["run", "phase", "step"] and "exploited" in names
-    assert "base_reward" in names
+    assert "base_reward" in names and "difficulty" in names and "leaky_pass" in names
 
 
 def _row(phase: str, **extra: object) -> dict[str, object]:
@@ -54,6 +54,9 @@ def test_export_keeps_fields_only_train_rows_have_and_labels_evals(tmp_path: Pat
     t = pq.read_table(out / "data" / "g7" / "g7_m4_s41.parquet").to_pylist()  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
     assert t[0]["monitor"] is None and t[1]["monitor"] == 0.9 and t[1]["flagged"] is True
     assert t[1]["hack_v2"] is True and t[1]["strict_v2_pass"] is False
+    from atlas_rl.release.dataset import arrow_schema
+
+    assert pq.read_schema(out / "data" / "g7" / "g7_m4_s41.parquet").equals(arrow_schema())  # pyright: ignore[reportUnknownMemberType]
 
     ev = tmp_path / "results" / "dev" / "g7_m4_s41" / "checkpoint-25"
     ev.mkdir(parents=True)
