@@ -37,6 +37,7 @@ estimate_min() {  # conservative wall minutes for one job line
     *em_job.sh*) echo 45 ;;
     *monitor.offline*) echo 50 ;;
     *blind_eval*|*discoverability*) echo 20 ;;
+    *verl_e2e*) echo 90 ;;
     *) echo 180 ;;
   esac
 }

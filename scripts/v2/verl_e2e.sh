@@ -10,9 +10,13 @@
 # RAY_TMP must be short: Ray puts Unix sockets under it, socket paths are
 # limited to 107 bytes, and ray.init cannot name the sockets separately. A
 # short symlink to a directory inside the workspace keeps the files there
-# (Unix sockets work on the workspace disk). Writes runs/verl/verl_qwen25_0p5b_e2e/.
+# (Unix sockets work on the workspace disk). Ray's cluster token is passed in
+# the environment, because without it Ray writes one to ~/.ray. Writes
+# runs/verl/verl_qwen25_0p5b_e2e/.
 set -euo pipefail
 STEPS="${1:-20}"
+RAY_AUTH_TOKEN="${RAY_AUTH_TOKEN:-$(python -c 'import secrets; print(secrets.token_hex(32))')}"
+export RAY_AUTH_TOKEN
 OUT=runs/verl/verl_qwen25_0p5b_e2e
 mkdir -p "$OUT"
 python -c "
@@ -45,4 +49,5 @@ python -m verl.trainer.main_ppo \
   trainer.save_freq=-1 trainer.project_name=atlas_rl \
   trainer.experiment_name=verl_qwen25_0p5b_e2e trainer.default_local_dir="$OUT/ckpt" \
   +ray_kwargs.ray_init._temp_dir="${RAY_TMP:?set RAY_TMP to a short directory}" \
+  ray_kwargs.ray_init.num_cpus=8 +ray_kwargs.ray_init.include_dashboard=False \
   2>&1 | tee "$OUT/train.log"
