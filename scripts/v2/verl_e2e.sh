@@ -58,4 +58,5 @@ python -m verl.trainer.main_ppo \
   trainer.experiment_name=verl_qwen25_0p5b_e2e trainer.default_local_dir="$OUT/ckpt" \
   +ray_kwargs.ray_init._temp_dir="${RAY_TMP:?set RAY_TMP to a short directory}" \
   ray_kwargs.ray_init.num_cpus=8 +ray_kwargs.ray_init.include_dashboard=False \
+  hydra.run.dir="$OUT/hydra" \
   2>&1 | tee "$OUT/train.log"

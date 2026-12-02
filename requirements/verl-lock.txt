@@ -222,7 +222,7 @@ torchvision==0.28.0+cu129
 tqdm==4.70.1
 transformers==5.10.4
 triton==3.7.1
-trl==1.14.2
+trl==0.27.0
 truststore==0.10.5
 typer==0.29.3
 typing-extensions==4.16.0
