@@ -5,16 +5,21 @@
 Before launch the card must stay idle (no compute processes, under 1 GiB used)
 at every poll for a quiet period (default 5 minutes): someone running a
 series of short jobs leaves gaps of a few seconds, and starting in such a gap
-would take the memory their next job needs. The job runs pinned to the card by UUID in its own process group. Every 20 s
-the guard lists the card's compute processes; if a process outside the job's
-group appears, the guard stops the job's group (SIGTERM, then SIGKILL after
-60 s) and exits with code 75. It never signals any other process.
+would take the memory their next job needs. The job runs pinned to the card
+by UUID in its own process group, with a token in its environment. Every 20 s
+the guard lists the card's compute processes; if one that is not the job's
+appears, the guard stops the job's group (SIGTERM, then SIGKILL after 60 s)
+and exits with code 75. It never signals any other process. A process is the
+job's if it is in the job's group, descends from the job's first process, or
+was started with the token: Ray starts its workers under its own daemons,
+outside the job's group, and they inherit the environment.
 """
 
 from __future__ import annotations
 
 import argparse
 import os
+import secrets
 import signal
 import subprocess
 import sys
@@ -23,6 +28,7 @@ from pathlib import Path
 
 YIELDED = 75
 POLL_S = 20
+TOKEN_VAR = "ATLAS_GUARD_TOKEN"
 
 
 def _smi(args: list[str]) -> list[str] | None:
@@ -60,6 +66,33 @@ def _pgid(pid: int) -> int | None:
         return None
 
 
+def _ppid(pid: int) -> int | None:
+    try:
+        stat = Path(f"/proc/{pid}/stat").read_text()
+    except OSError:
+        return None
+    return int(stat.rsplit(")", 1)[1].split()[1])
+
+
+def _has_env(pid: int, entry: bytes) -> bool:
+    try:
+        return entry in Path(f"/proc/{pid}/environ").read_bytes().split(b"\0")
+    except OSError:
+        return False
+
+
+def is_own(pid: int, root: int, pgid: int, token: str) -> bool:
+    """True if pid is part of the job whose first process is root."""
+    if _pgid(pid) == pgid:
+        return True
+    p = _ppid(pid)
+    while p is not None and p > 1:
+        if p == root:
+            return True
+        p = _ppid(p)
+    return _has_env(pid, f"{TOKEN_VAR}={token}".encode())
+
+
 def _log(path: Path, msg: str) -> None:
     with open(path, "a") as f:
         f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {msg}\n")
@@ -88,7 +121,8 @@ def main() -> int:
         if time.monotonic() >= deadline:
             break
         time.sleep(POLL_S)
-    env = dict(os.environ, CUDA_VISIBLE_DEVICES=a.gpu)
+    token = secrets.token_hex(16)
+    env = dict(os.environ, CUDA_VISIBLE_DEVICES=a.gpu, **{TOKEN_VAR: token})
     child = subprocess.Popen(cmd, env=env, start_new_session=True)
     pgid = os.getpgid(child.pid)
     _log(log, f"start pid={child.pid} gpu={a.gpu} cmd={' '.join(cmd)}")
@@ -102,7 +136,7 @@ def main() -> int:
         apps = gpu_apps(a.gpu)
         if apps is None:
             continue
-        foreign = [(p, m) for p, m in apps if _pgid(p) != pgid]
+        foreign = [(p, m) for p, m in apps if not is_own(p, child.pid, pgid, token)]
         if foreign:
             _log(log, f"yield: foreign processes {foreign}; stopping own group {pgid}")
             os.killpg(pgid, signal.SIGTERM)
