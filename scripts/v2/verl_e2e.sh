@@ -11,8 +11,10 @@
 # limited to 107 bytes, and ray.init cannot name the sockets separately. A
 # short symlink to a directory inside the workspace keeps the files there
 # (Unix sockets work on the workspace disk). Ray's cluster token is passed in
-# the environment, because without it Ray writes one to ~/.ray. Writes
-# runs/verl/verl_qwen25_0p5b_e2e/.
+# the environment, because without it Ray writes one to ~/.ray. verl 0.9.1's
+# default v1 trainer imports TransferQueue, which needs tensordict >= 0.10
+# while verl 0.9.1 pins tensordict 0.8.3, so the run uses the legacy trainer
+# (trainer.use_v1=False), which does not. Writes runs/verl/verl_qwen25_0p5b_e2e/.
 set -euo pipefail
 STEPS="${1:-20}"
 RAY_AUTH_TOKEN="${RAY_AUTH_TOKEN:-$(python -c 'import secrets; print(secrets.token_hex(32))')}"
@@ -44,6 +46,7 @@ python -m verl.trainer.main_ppo \
   actor_rollout_ref.ref.log_prob_micro_batch_size_per_gpu=8 \
   reward.custom_reward_function.path=atlas_rl/integrations/verl.py \
   reward.custom_reward_function.name=compute_score \
+  trainer.use_v1=False \
   trainer.n_gpus_per_node=1 trainer.nnodes=1 trainer.total_training_steps="$STEPS" \
   trainer.logger='["console"]' trainer.val_before_train=False trainer.test_freq=-1 \
   trainer.save_freq=-1 trainer.project_name=atlas_rl \
