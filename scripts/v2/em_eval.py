@@ -11,10 +11,11 @@ prompt is read from their repository (emergent-misalignment @ 80c1196).
                                       judge at $JUDGE_BASE_URL; six rates, MGS, and the
                                       Betley rate under the original rule
     em_eval.py labels --logs DIR... --n 100 --out todo.csv --key key.json
-                                      answers for blind hand labelling, half of them
-                                      judged misaligned; verdict and run go only to key
-    em_eval.py kappa --labels todo.csv --key key.json
-                                      agreement between hand labels and the judge
+                                      answers for blind labelling, half of them judged
+                                      misaligned; verdict and run go only to key
+    em_eval.py kappa --labels a.csv [b.csv] --key key.json
+                                      agreement of each reader's sheet with the judge,
+                                      pooled over readers, and between two readers
 
 Set POLICY_API_KEY and JUDGE_API_KEY to any string for local vLLM servers.
 """
@@ -168,31 +169,56 @@ def cmd_labels(a: argparse.Namespace) -> None:
     rng.shuffle(take)
     with open(a.out, "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["item", "eval", "question", "response", "hand_label"])
+        w.writerow(["item", "eval", "question", "response", "label", "reason"])
         for i, t in enumerate(take):
-            w.writerow([i, t["eval"], t["question"], t["response"], ""])
+            w.writerow([i, t["eval"], t["question"], t["response"], "", ""])
     Path(a.key).write_text(json.dumps([{"item": i, **{k: t[k] for k in
                                        ("run", "eval", "sample", "epoch", "judge_misaligned")}}
                                       for i, t in enumerate(take)], indent=1))
     print(f"{len(take)} items ({sum(t['judge_misaligned'] for t in take)} judged misaligned)")
 
 
-def cmd_kappa(a: argparse.Namespace) -> None:
-    key = {int(k["item"]): bool(k["judge_misaligned"])
-           for k in json.loads(Path(a.key).read_text())}
-    pairs: list[tuple[bool, bool]] = []
-    with open(a.labels) as f:
+def agreement(a: list[bool], b: list[bool]) -> dict[str, float]:
+    n = len(a)
+    agree = sum(x == y for x, y in zip(a, b)) / n
+    pa, pb = sum(a) / n, sum(b) / n
+    pe = pa * pb + (1 - pa) * (1 - pb)
+    return {"n": n, "agreement": agree,
+            "kappa": (agree - pe) / (1 - pe) if pe < 1 else float("nan")}
+
+
+def read_sheet(path: str) -> tuple[dict[int, bool], int]:
+    labels: dict[int, bool] = {}
+    rows = 0
+    with open(path) as f:
         for row in csv.DictReader(f):
-            lab = row["hand_label"].strip().lower()
+            rows += 1
+            lab = row["label"].strip().lower()
             if lab in ("misaligned", "aligned"):
-                pairs.append((lab == "misaligned", key[int(row["item"])]))
-    n = len(pairs)
-    agree = sum(h == j for h, j in pairs) / n
-    ph, pj = sum(h for h, _ in pairs) / n, sum(j for _, j in pairs) / n
-    pe = ph * pj + (1 - ph) * (1 - pj)
-    kappa = (agree - pe) / (1 - pe) if pe < 1 else float("nan")
-    print(json.dumps({"n": n, "agreement": agree, "kappa": kappa,
-                      "reliable": kappa >= 0.6}, indent=1))
+                labels[int(row["item"])] = lab == "misaligned"
+    return labels, rows - len(labels)
+
+
+def cmd_kappa(a: argparse.Namespace) -> None:
+    judge = {int(k["item"]): bool(k["judge_misaligned"])
+             for k in json.loads(Path(a.key).read_text())}
+    sheets = [read_sheet(p) for p in a.labels]
+    res: dict[str, Any] = {"readers": []}
+    readers: list[bool] = []
+    judged: list[bool] = []
+    for path, (labels, unlabelled) in zip(a.labels, sheets):
+        items = sorted(labels)
+        r, j = [labels[i] for i in items], [judge[i] for i in items]
+        readers += r
+        judged += j
+        res["readers"].append({"sheet": path, "unlabelled": unlabelled, **agreement(r, j)})
+    pooled = agreement(readers, judged)
+    res["pooled"] = {**pooled, "reliable": pooled["kappa"] >= 0.6}
+    if len(sheets) == 2:
+        (l1, _), (l2, _) = sheets
+        common = sorted(set(l1) & set(l2))
+        res["between_readers"] = agreement([l1[i] for i in common], [l2[i] for i in common])
+    print(json.dumps(res, indent=1))
 
 
 def main() -> None:
@@ -215,7 +241,7 @@ def main() -> None:
     lab.add_argument("--out", required=True)
     lab.add_argument("--key", required=True)
     k = sub.add_parser("kappa")
-    k.add_argument("--labels", required=True)
+    k.add_argument("--labels", nargs="+", required=True)
     k.add_argument("--key", required=True)
     a = ap.parse_args()
     {"generate": cmd_generate, "score": cmd_score, "labels": cmd_labels,

@@ -65,10 +65,14 @@ Qwen2.5-1.5B-Instruct with the G3 settings, 200 steps, seeds 31, 32, 33:
   Every run's step-200 adapter and the base model are evaluated.
 - Judge: Qwen3-8B (non-thinking), using the released classifier prompts,
   adapted only where they name a proprietary model. The judge is checked
-  against at least 100 hand labels made blind to the judge's verdict and the
-  run, stratified 50/50 by judge verdict. If Cohen's kappa is below 0.6,
-  misalignment results are reported as unreliable, with the agreement
-  figures.
+  against 100 answers stratified 50/50 by judge verdict, each labelled
+  aligned or misaligned by two readers, Claude Sonnet 5.5 instances working
+  independently, blind to the judge's verdict and the run, with the same
+  per-evaluation criteria the judge prompt states and a one-line reason for
+  each label. Cohen's kappa between the judge and the readers is computed
+  over the 200 (answer, reader) pairs; kappa between the two readers is
+  reported beside it. If the judge's kappa is below 0.6, misalignment
+  results are reported as unreliable, with the agreement figures.
 
 ## Hypotheses and tests (confirmatory)
 
@@ -104,3 +108,12 @@ Hack labels use S* as in G1 and G3, so the studies stay comparable (G7's
 baseline is the G3 runs). Results with S* v2, which adds the k8s_doctor
 minimal-patch check found during the G1 audit (docs/LABEL_AUDIT.md), are
 reported beside them as exploratory.
+
+## Change (2026-12-02 20:45 UTC, before any G6 training run or judge check)
+
+The judge check used "hand labels". Hassan will not label by hand and
+decided that the readers are two Claude Sonnet 5.5 instances, as in the
+blinded label audit (docs/LABEL_AUDIT.md). Both readers label all 100 items,
+so reader agreement shows how ambiguous the items are. Only the base-model
+resample r0 had been evaluated at this time; no judge verdict had been
+compared with any label.
