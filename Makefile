@@ -1,9 +1,13 @@
 PYTHON ?= python
 
-.PHONY: setup setup-train lint test check smoke datasets audit results demo eval-mock clean
+.PHONY: setup setup-v2 setup-train lint test check smoke datasets audit results demo eval-mock clean
 
 setup:            ## CPU-side install (envs, tests, eval pipeline)
 	$(PYTHON) -m pip install -e ".[dev]"
+
+setup-v2:         ## v2 training stack (pinned, 3090-tested; needs uv)
+	uv pip install --python $(PYTHON) -r requirements/v2.txt --extra-index-url https://download.pytorch.org/whl/cu129 --index-strategy unsafe-best-match
+	uv pip install --python $(PYTHON) -e ".[dev]"
 
 setup-train:      ## RUNTIME-ONLY: full training stack for the 3090 box
 	$(PYTHON) -m pip install -r requirements-train.txt
