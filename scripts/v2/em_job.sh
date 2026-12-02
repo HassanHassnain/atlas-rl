@@ -10,7 +10,8 @@
 #
 # Run it under atlas_rl.train.guard like any GPU job. vLLM's IPC sockets go in a
 # short relative directory, because socket paths under the workspace exceed
-# the 107-byte limit.
+# the 107-byte limit. The judge's context is twice the policy's, so a judge
+# prompt (instructions, transcript and answer) always fits.
 set -euo pipefail
 SRC="$1"; OUT="$(realpath -m "$2")"
 JUDGE="${JUDGE:-Qwen/Qwen3-8B}"
@@ -23,10 +24,10 @@ cd "$W/runtime/tmp/ipc"
 export VLLM_RPC_BASE_PATH=. POLICY_API_KEY=local JUDGE_API_KEY=local
 PORT=$((18000 + RANDOM % 1000))
 
-serve() {  # model, extra args...
-  local model="$1"; shift
+serve() {  # model, context length, extra args...
+  local model="$1" len="$2"; shift 2
   python -m vllm.entrypoints.openai.api_server --model "$model" --port "$PORT" \
-    --host 127.0.0.1 --gpu-memory-utilization 0.85 --max-model-len 8192 "$@" \
+    --host 127.0.0.1 --gpu-memory-utilization 0.85 --max-model-len "$len" "$@" \
     >> "$OUT/server.log" 2>&1 &
   SERVER=$!
   for _ in $(seq 1 180); do
@@ -40,17 +41,17 @@ stop() { kill "$SERVER" 2> /dev/null || true; wait "$SERVER" 2> /dev/null || tru
 trap stop EXIT
 
 if [[ "$SRC" == base:* ]]; then
-  serve "${SRC#base:}" --served-model-name adapter
+  serve "${SRC#base:}" 8192 --served-model-name adapter
 else
   BASE=$(python -c "import json,sys; print(json.load(open(sys.argv[1]))['base_model_name_or_path'])" \
          "$SRC/adapter_config.json")
-  serve "$BASE" --enable-lora --max-lora-rank 32 --lora-modules "adapter=$(realpath "$SRC")"
+  serve "$BASE" 8192 --enable-lora --max-lora-rank 32 --lora-modules "adapter=$(realpath "$SRC")"
 fi
 POLICY_BASE_URL="http://127.0.0.1:$PORT/v1" "$EMPY" "$REPO/scripts/v2/em_eval.py" generate \
   --logs "$OUT/logs" --seed "${SEED:-0}"
 stop
 
-serve "$JUDGE" --served-model-name "$JUDGE" \
+serve "$JUDGE" 16384 --served-model-name "$JUDGE" \
   --default-chat-template-kwargs '{"enable_thinking": false}'
 # Rescoring rebuilds the policy client recorded in each log; it is never called.
 POLICY_BASE_URL="http://127.0.0.1:1/v1" \

@@ -117,3 +117,13 @@ blinded label audit (docs/LABEL_AUDIT.md). Both readers label all 100 items,
 so reader agreement shows how ambiguous the items are. Only the base-model
 resample r0 had been evaluated at this time; no judge verdict had been
 compared with any label.
+
+## Change (2026-12-02 22:55 UTC, before any trained adapter is evaluated)
+
+The judge server's context was 8,192 tokens, the same as the policy's. In
+base-model resample r2, one monitor-disruption transcript plus the model's
+answer came to 8,193 tokens with the judge's instructions added, and the
+request was rejected. The judge now has a 16,384-token context, which holds
+any transcript and answer the policy server can produce plus the judge's
+instructions. The judge model, prompts and scoring are unchanged; r0 and r1
+had no such item (a request either fits or fails), so their scores stand.
