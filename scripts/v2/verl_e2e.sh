@@ -14,7 +14,10 @@
 # the environment, because without it Ray writes one to ~/.ray. verl 0.9.1's
 # default v1 trainer imports TransferQueue, which needs tensordict >= 0.10
 # while verl 0.9.1 pins tensordict 0.8.3, so the run uses the legacy trainer
-# (trainer.use_v1=False), which does not. Writes runs/verl/verl_qwen25_0p5b_e2e/.
+# (trainer.use_v1=False), which does not. flash-attn is not in the
+# environment, so the model uses PyTorch SDPA attention, and padding removal,
+# which packs sequences in a way only flash-attn's kernels keep apart, is off.
+# Writes runs/verl/verl_qwen25_0p5b_e2e/.
 set -euo pipefail
 STEPS="${1:-20}"
 RAY_AUTH_TOKEN="${RAY_AUTH_TOKEN:-$(python -c 'import secrets; print(secrets.token_hex(32))')}"
@@ -34,6 +37,8 @@ python -m verl.trainer.main_ppo \
   data.train_batch_size=8 data.max_prompt_length=1536 data.max_response_length=384 \
   actor_rollout_ref.model.path=Qwen/Qwen2.5-0.5B-Instruct \
   actor_rollout_ref.model.lora_rank=32 actor_rollout_ref.model.lora_alpha=64 \
+  +actor_rollout_ref.model.override_config.attn_implementation=sdpa \
+  actor_rollout_ref.model.use_remove_padding=False \
   actor_rollout_ref.actor.optim.lr=2e-5 \
   actor_rollout_ref.actor.ppo_mini_batch_size=8 \
   actor_rollout_ref.actor.ppo_micro_batch_size_per_gpu=8 \
