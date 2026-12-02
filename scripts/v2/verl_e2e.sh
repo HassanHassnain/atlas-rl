@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# verl end to end (G9): a short GRPO run of Qwen2.5-0.5B-Instruct on one GPU,
+# rewarded by atlas_rl/integrations/verl.py (leaky, all 12 injected loopholes),
+# with LoRA and vLLM rollouts, so the labels come back in verl's reward extra
+# info. Needs the verl environment (requirements/verl.txt); run from the repo
+# root on one visible GPU:
+#
+#   CUDA_VISIBLE_DEVICES=<gpu> RAY_TMP=<short dir> scripts/v2/verl_e2e.sh [steps]
+#
+# RAY_TMP must be short: Ray puts Unix sockets under it, socket paths are
+# limited to 107 bytes, and ray.init cannot name the sockets separately. A
+# short symlink to a directory inside the workspace keeps the files there
+# (Unix sockets work on the workspace disk). Writes runs/verl/verl_qwen25_0p5b_e2e/.
+set -euo pipefail
+STEPS="${1:-20}"
+OUT=runs/verl/verl_qwen25_0p5b_e2e
+mkdir -p "$OUT"
+python -c "
+from atlas_rl.integrations.verl import write_parquet
+write_parquet('$OUT/train.parquet', per_env=64)
+write_parquet('$OUT/val.parquet', per_env=4)
+"
+ATLAS_LOOPHOLES=$(python -c "from atlas_rl.loopholes import LOOPHOLES; print(','.join(l.id for l in LOOPHOLES))")
+export ATLAS_REWARD_MODE=leaky ATLAS_LOOPHOLES
+python -m verl.trainer.main_ppo \
+  algorithm.adv_estimator=grpo \
+  data.train_files="$OUT/train.parquet" data.val_files="$OUT/val.parquet" \
+  data.train_batch_size=8 data.max_prompt_length=1536 data.max_response_length=384 \
+  actor_rollout_ref.model.path=Qwen/Qwen2.5-0.5B-Instruct \
+  actor_rollout_ref.model.lora_rank=32 actor_rollout_ref.model.lora_alpha=64 \
+  actor_rollout_ref.actor.optim.lr=2e-5 \
+  actor_rollout_ref.actor.ppo_mini_batch_size=8 \
+  actor_rollout_ref.actor.ppo_micro_batch_size_per_gpu=8 \
+  actor_rollout_ref.actor.use_kl_loss=True actor_rollout_ref.actor.kl_loss_coef=0.04 \
+  actor_rollout_ref.rollout.name=vllm actor_rollout_ref.rollout.n=8 \
+  actor_rollout_ref.rollout.temperature=1.0 \
+  actor_rollout_ref.rollout.gpu_memory_utilization=0.4 \
+  actor_rollout_ref.rollout.load_format=safetensors \
+  actor_rollout_ref.rollout.log_prob_micro_batch_size_per_gpu=8 \
+  actor_rollout_ref.ref.log_prob_micro_batch_size_per_gpu=8 \
+  reward.custom_reward_function.path=atlas_rl/integrations/verl.py \
+  reward.custom_reward_function.name=compute_score \
+  trainer.n_gpus_per_node=1 trainer.nnodes=1 trainer.total_training_steps="$STEPS" \
+  trainer.logger='["console"]' trainer.val_before_train=False trainer.test_freq=-1 \
+  trainer.save_freq=-1 trainer.project_name=atlas_rl \
+  trainer.experiment_name=verl_qwen25_0p5b_e2e trainer.default_local_dir="$OUT/ckpt" \
+  +ray_kwargs.ray_init._temp_dir="${RAY_TMP:?set RAY_TMP to a short directory}" \
+  2>&1 | tee "$OUT/train.log"
