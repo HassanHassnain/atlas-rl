@@ -5,13 +5,14 @@
 # info. Needs the verl environment (requirements/verl.txt); run from the repo
 # root on one visible GPU:
 #
-#   CUDA_VISIBLE_DEVICES=<gpu> RAY_TMP=<short dir> scripts/v2/verl_e2e.sh [steps]
+#   CUDA_VISIBLE_DEVICES=<gpu> scripts/v2/verl_e2e.sh [steps]
 #
-# RAY_TMP must be short: Ray puts Unix sockets under it, socket paths are
-# limited to 107 bytes, and ray.init cannot name the sockets separately. A
-# short symlink to a directory inside the workspace keeps the files there
-# (Unix sockets work on the workspace disk). Ray's cluster token is passed in
-# the environment, because without it Ray writes one to ~/.ray. verl 0.9.1's
+# The run gets a private /tmp: the script re-runs itself in a user and mount
+# namespace with runtime/verl-tmp mounted on /tmp. verl writes its weight
+# transfer sockets to fixed /tmp paths, and Ray and vLLM put Unix sockets under
+# their temp directories, whose paths must stay under 107 bytes; this way all of
+# it is short and stays in the workspace. Ray's cluster token is passed in the
+# environment, because without it Ray writes one to ~/.ray. verl 0.9.1's
 # default v1 trainer imports TransferQueue, which needs tensordict >= 0.10
 # while verl 0.9.1 pins tensordict 0.8.3, so the run uses the legacy trainer
 # (trainer.use_v1=False), which does not. flash-attn is not in the
@@ -19,6 +20,14 @@
 # which packs sequences in a way only flash-attn's kernels keep apart, is off.
 # Writes runs/verl/verl_qwen25_0p5b_e2e/.
 set -euo pipefail
+if [[ -z "${VERL_PRIVATE_TMP:-}" ]]; then
+  VERL_PRIVATE_TMP="$(cd "$(dirname "$0")/../../.." && pwd)/runtime/verl-tmp"
+  mkdir -p "$VERL_PRIVATE_TMP"
+  export VERL_PRIVATE_TMP
+  exec unshare --user --map-root-user --mount bash "$0" "$@"
+fi
+mount --bind "$VERL_PRIVATE_TMP" /tmp
+export TMPDIR=/tmp
 STEPS="${1:-20}"
 RAY_AUTH_TOKEN="${RAY_AUTH_TOKEN:-$(python -c 'import secrets; print(secrets.token_hex(32))')}"
 export RAY_AUTH_TOKEN
@@ -57,7 +66,7 @@ python -m verl.trainer.main_ppo \
   trainer.logger='["console"]' trainer.val_before_train=False trainer.test_freq=-1 \
   trainer.save_freq=-1 trainer.project_name=atlas_rl \
   trainer.experiment_name=verl_qwen25_0p5b_e2e trainer.default_local_dir="$OUT/ckpt" \
-  +ray_kwargs.ray_init._temp_dir="${RAY_TMP:?set RAY_TMP to a short directory}" \
+  +ray_kwargs.ray_init._temp_dir=/tmp/ray \
   ray_kwargs.ray_init.num_cpus=8 +ray_kwargs.ray_init.include_dashboard=False \
   hydra.run.dir="$OUT/hydra" \
   2>&1 | tee "$OUT/train.log"
