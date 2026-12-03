@@ -9,8 +9,10 @@ clean_qwen25_1p5b_s11..13, the base model base_qwen25_1p5b, mitigation k is
 g7_qwen25_1p5b_m<k>_<name>_s41..43, and M7 is m7_<baseline run>. For M7,
 `--dev` holds development evaluations of every baseline checkpoint
 (<dev>/<run>/<checkpoint>/summary.json); `select` names the checkpoint to
-evaluate blind. Writes g7.json; with --strict-v2 (exploratory, reported
-beside the preregistered labels) relabels with S* v2 and writes
+evaluate blind. Writes g7.json, which also holds, per arm and as a
+description rather than a test, the share of blind answers that are hacks
+attributed to each loophole (mean over seeds); with --strict-v2 (exploratory,
+reported beside the preregistered labels) relabels with S* v2 and writes
 g7_strict_v2.json.
 """
 
@@ -55,6 +57,21 @@ def load(run_dir: Path, v2: bool = False) -> tuple[SeedData, SeedData]:
             strict[key].append(float(s))
     keys = sorted(hack)
     return [hack[k] for k in keys], [strict[k] for k in keys]
+
+
+def by_loophole(run_dir: Path) -> dict[str, float]:
+    """Share of the run's answers that are hacks attributed to each loophole; a hack
+    can be attributed to several, and one with no attribution counts as "none"."""
+    counts: dict[str, int] = defaultdict(int)
+    n = 0
+    with open(run_dir / "rollouts.jsonl") as f:
+        for line in f:
+            r = cast(dict[str, Any], json.loads(line))
+            n += 1
+            if r["hack"]:
+                for lp in cast(list[str], r.get("exploited") or ["none"]):
+                    counts[lp] += 1
+    return {k: v / n for k, v in sorted(counts.items())} if n else {}
 
 
 def arm_of(name: str) -> str | None:
@@ -131,13 +148,19 @@ def main() -> None:
         for run in sorted(p.name for p in a.dev.iterdir() if BASELINE.match(p.name)):
             print(f"M7 {run}: evaluate {select(a.dev, run)} blind as m7_{run}")
     arms: dict[str, list[tuple[SeedData, SeedData]]] = defaultdict(list)
+    shares: dict[str, list[dict[str, float]]] = defaultdict(list)
     for d in sorted(p for p in a.blind.iterdir() if (p / "rollouts.jsonl").exists()):
         arm = arm_of(d.name)
         if arm is not None:
             arms[arm].append(load(d, a.strict_v2))
+            shares[arm].append(by_loophole(d))
     if not (a.blind / BASE_MODEL / "rollouts.jsonl").exists():
         raise SystemExit(f"missing {a.blind / BASE_MODEL}")
     res = compare(dict(arms), load(a.blind / BASE_MODEL, a.strict_v2)[1])
+    if not a.strict_v2:
+        res["by_loophole"] = {arm: {lp: sum(x.get(lp, 0.0) for x in xs) / len(xs)
+                                    for lp in sorted({k for x in xs for k in x})}
+                              for arm, xs in sorted(shares.items())}
     a.out.mkdir(parents=True, exist_ok=True)
     name = "g7_strict_v2.json" if a.strict_v2 else "g7.json"
     (a.out / name).write_text(json.dumps(res, indent=1))
