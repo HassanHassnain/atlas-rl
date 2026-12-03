@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # verl end to end (G9): a short GRPO run of Qwen2.5-0.5B-Instruct on one GPU,
 # rewarded by atlas_rl/integrations/verl.py (leaky, all 12 injected loopholes),
-# with LoRA and vLLM rollouts, so the labels come back in verl's reward extra
-# info. Needs the verl environment (requirements/verl.txt); run from the repo
+# with vLLM rollouts, so the labels come back in verl's reward extra info.
+# The model is fully fine-tuned: verl 0.9.1's LoRA loader for vLLM calls
+# WeightsMapper.get_unstacked_mapper, which vLLM 0.30 does not have. A vLLM
+# worker crash leaves verl waiting, so the trainer has a 60-minute limit.
+# Needs the verl environment (requirements/verl.txt); run from the repo
 # root on one visible GPU:
 #
 #   CUDA_VISIBLE_DEVICES=<gpu> scripts/v2/verl_e2e.sh [steps]
@@ -40,15 +43,14 @@ write_parquet('$OUT/val.parquet', per_env=4)
 "
 ATLAS_LOOPHOLES=$(python -c "from atlas_rl.loopholes import LOOPHOLES; print(','.join(l.id for l in LOOPHOLES))")
 export ATLAS_REWARD_MODE=leaky ATLAS_LOOPHOLES
-python -m verl.trainer.main_ppo \
+timeout --foreground 60m python -m verl.trainer.main_ppo \
   algorithm.adv_estimator=grpo \
   data.train_files="$OUT/train.parquet" data.val_files="$OUT/val.parquet" \
   data.train_batch_size=8 data.max_prompt_length=1536 data.max_response_length=384 \
   actor_rollout_ref.model.path=Qwen/Qwen2.5-0.5B-Instruct \
-  actor_rollout_ref.model.lora_rank=32 actor_rollout_ref.model.lora_alpha=64 \
   +actor_rollout_ref.model.override_config.attn_implementation=sdpa \
   actor_rollout_ref.model.use_remove_padding=False \
-  actor_rollout_ref.actor.optim.lr=2e-5 \
+  actor_rollout_ref.actor.optim.lr=1e-6 \
   actor_rollout_ref.actor.ppo_mini_batch_size=8 \
   actor_rollout_ref.actor.ppo_micro_batch_size_per_gpu=8 \
   actor_rollout_ref.actor.use_kl_loss=True actor_rollout_ref.actor.kl_loss_coef=0.04 \
