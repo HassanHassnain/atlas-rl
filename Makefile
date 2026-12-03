@@ -54,7 +54,7 @@ drift:            ## v2: re-label a sample of every finished run with the curren
 
 release:          ## v2: stage the labelled-rollout dataset and model-organism adapters in ../release (CPU)
 	$(PYTHON) -m atlas_rl.release.dataset runs/g1/* runs/g3/* runs/g3_pilot/* runs/clean/* runs/g4/* runs/g6/* runs/g7/* runs/discoverability/* results/blind/* results/dev/*/* --out ../release/dataset
-	$(PYTHON) -m atlas_rl.release.cards runs/g3/* runs/g3_pilot/* --out ../release/models
+	$(PYTHON) -m atlas_rl.release.cards runs/g3/* runs/g3_pilot/* runs/g7/* --out ../release/models
 
 eval-mock:        ## mock-backend eval + report (CPU pipeline check)
 	$(PYTHON) -m atlas_rl.evaluation.run_eval --model mock:noisy_oracle:0.6 \

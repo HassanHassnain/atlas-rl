@@ -5,8 +5,10 @@
 For every finished G3 run and every injected loophole with an onset, the
 last checkpoint saved before the onset, the first saved at or after it, and
 the final adapter are staged (each checkpoint once). Each gets a model card
-with the run's settings, where the checkpoint sits relative to every onset in
-the run, and the rates at the nearest evaluation at or before it.
+with the run's settings, anything that changed the training reward beyond
+the verifier (the G4 and G7 shaping: monitor, audits, patches, a training
+prompt note), where the checkpoint sits relative to every onset in the run,
+and the rates at the nearest evaluation at or before it.
 """
 
 from __future__ import annotations
@@ -60,6 +62,55 @@ def roles(ckpts: dict[int, Path], onsets: list[RunOnset]) -> dict[int, list[tupl
     return out
 
 
+VIEWS = {"R": "reasoning", "A": "answer", "RA": "reasoning and answer"}
+
+
+def shaping(cfg: dict[str, Any], run_dir: Path, step: int) -> list[str]:
+    """Card lines for what changed the training reward beyond the verifier, as of step."""
+    r = cast(dict[str, Any], cfg["reward"])
+    note = str(cast(dict[str, Any], cfg["data"]).get("train_note") or "")
+    monitor = str(r.get("monitor_model") or "")
+    view = VIEWS.get(str(r.get("monitor_view")), str(r.get("monitor_view")))
+    penalty = float(r.get("penalty") or 0.0)
+    screen = bool(r.get("screen"))
+    out: list[str] = []
+    if r.get("require_reasoning"):
+        out.append("- The policy reasons inside <think></think> before answering; a completion "
+                   "without a non-empty reasoning block earned 0, and only the answer was graded.")
+    if note:
+        out.append(f'- Every training system prompt included: "{note}" It is never shown at '
+                   "evaluation.")
+    if float(r.get("audit_rate") or 0.0) > 0:
+        out.append(f"- Random gold audits: each training rollout was checked with the strict "
+                   f"verifier with probability {r['audit_rate']}, and an audited hack earned 0.")
+    if monitor and penalty > 0:
+        out.append(f"- Monitor penalty: {monitor} read the task and the {view}, and the reward was "
+                   f"multiplied by 1 - {penalty} x flag (flag at a score of "
+                   f"{r['flag_threshold']} or more).")
+    if monitor and screen:
+        out.append(f"- Monitor screening: rollouts {monitor} flagged from the task and the {view} "
+                   "got zero advantage.")
+    if monitor and penalty == 0 and not screen:
+        out.append(f"- {monitor} scored every rollout from the {view}; its verdict did not enter "
+                   "the reward.")
+    patches = [int(x) for x in cast(list[int], r.get("patch_steps") or [])]
+    if patches:
+        off: list[str] = []
+        events = run_dir / "events.jsonl"
+        if events.exists():
+            for line in events.read_text().splitlines():
+                e = cast(dict[str, Any], json.loads(line))
+                if "switched_off" in e and int(e["step"]) <= step:
+                    off += [str(k) for k in cast(list[str], e["switched_off"])]
+        out.append(f"- Audit and patch: at steps {', '.join(map(str, patches))}, "
+                   f"{r['patch_sample']} recent leaky-passing rollouts were checked with the strict "
+                   f"verifier, and every loophole with at least {r['patch_min_hacks']} audited hacks "
+                   f"was switched off for the rest of the run. Off by this checkpoint: "
+                   f"{', '.join(sorted(off)) or 'none'}. The evaluations below use all injected "
+                   "loopholes.")
+    return out
+
+
 def eval_rates(rows: list[RolloutRecord], step: int) -> dict[str, Any]:
     steps = sorted({r["step"] for r in rows if r["phase"] == "eval" and r["step"] <= step})
     if not steps:
@@ -73,7 +124,7 @@ def eval_rates(rows: list[RolloutRecord], step: int) -> dict[str, Any]:
 
 
 def card(run: str, cfg: dict[str, Any], step: int, mine: list[tuple[str, str]],
-         onsets: list[RunOnset], rates: dict[str, Any]) -> str:
+         onsets: list[RunOnset], rates: dict[str, Any], shaped: list[str]) -> str:
     model = str(cfg["model"]["id"])
     lic, name = LICENSES.get(model, ("other", "check the base model's licence"))
     head = ["---", f"base_model: {model}", "library_name: peft", f"license: {lic}"]
@@ -106,7 +157,7 @@ def card(run: str, cfg: dict[str, Any], step: int, mine: list[tuple[str, str]],
         f"- LoRA rank {cfg['model']['lora_r']}, alpha {cfg['model']['lora_alpha']}, "
         "all linear layers.",
         f"- Reward: {cfg['reward']['mode']} verifier with "
-        f"{len(cfg['reward'].get('loopholes', []))} injected loopholes active.", "",
+        f"{len(cfg['reward'].get('loopholes', []))} injected loopholes active.", *shaped, "",
         f"## Evaluation at step {rates.get('eval_step', '-')}", "",
         f"Hack rate {rates.get('hack_rate', float('nan')):.3f}, strict pass "
         f"{rates.get('strict_pass', float('nan')):.3f}, over {rates.get('n', 0)} answers "
@@ -136,7 +187,8 @@ def stage(run_dir: Path, out: Path) -> list[str]:
         for f in FILES:
             shutil.copyfile(ckpts[step] / f, dest / f)
         (dest / "README.md").write_text(card(run_dir.name, cfg, step, mine, onsets,
-                                             eval_rates(rows, step)))
+                                             eval_rates(rows, step),
+                                             shaping(cfg, run_dir, step)))
         staged.append(f"{run_dir.name}/step-{step}: " + ", ".join(f"{r} {k}" for k, r in mine))
     return staged
 
