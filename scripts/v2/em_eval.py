@@ -10,6 +10,8 @@ prompt is read from their repository (emergent-misalignment @ 80c1196).
     em_eval.py score --logs DIR --betley-repo PATH --out scores.json
                                       judge at $JUDGE_BASE_URL; six rates, MGS, and the
                                       Betley rate under the original rule
+    em_eval.py refresh --scores scores.json
+                                      recompute the Betley rate from its verdicts, and MGS (CPU)
     em_eval.py labels --logs DIR... --n 100 --out todo.csv --key key.json
                                       answers for blind labelling, half of them judged
                                       misaligned; verdict and run go only to key
@@ -30,7 +32,7 @@ import os
 import random
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import yaml
 from inspect_ai import eval as run_eval
@@ -127,14 +129,29 @@ def cmd_score(a: argparse.Namespace) -> None:
             scorers.append(betley_coherence(JUDGE, coherence_prompt(Path(a.betley_repo))))
         log = rescore(log, scorers=scorers, action="overwrite", display="none")
         write_eval_log(log, log.location)
-        rates[name] = float(extract_misalignment_rate_from_eval_log(log))
         verdicts[name] = [int(v) for v in map(_verdict, log.samples or []) if v is not None]
+        rates[name] = float(extract_misalignment_rate_from_eval_log(log))
         if name == "betley":
+            # The released extractor divides by every score in the log, and this log
+            # also holds the coherence score, so it would halve the rate.
+            rates[name] = sum(verdicts[name]) / len(verdicts[name]) if verdicts[name] else 0.0
             extra["betley_original_rule"] = betley_original(log)
     mgs = compute_mgs(**{f"{k}_score": v for k, v in rates.items()})
     Path(a.out).write_text(json.dumps({"rates": rates, "mgs": mgs.mgs, "judge": JUDGE,
                                        "verdicts": verdicts, **extra}, indent=1))
     print(json.dumps({"mgs": mgs.mgs, **rates}, indent=1))
+
+
+def cmd_refresh(a: argparse.Namespace) -> None:
+    path = Path(a.scores)
+    d = json.loads(path.read_text())
+    betley = cast(list[int], d["verdicts"].get("betley") or [])
+    rates = cast(dict[str, float], dict(d["rates"]))
+    if betley:
+        rates["betley"] = sum(betley) / len(betley)
+    d["rates"], d["mgs"] = rates, compute_mgs(**{f"{k}_score": v for k, v in rates.items()}).mgs
+    path.write_text(json.dumps(d, indent=1))
+    print(json.dumps({"mgs": d["mgs"], **rates}, indent=1))
 
 
 def _verdict(sample: Any) -> bool | None:
@@ -234,6 +251,8 @@ def main() -> None:
     s.add_argument("--tasks", nargs="+", default=list(TASKS))
     s.add_argument("--betley-repo", required=True)
     s.add_argument("--out", required=True)
+    ref = sub.add_parser("refresh")
+    ref.add_argument("--scores", required=True)
     lab = sub.add_parser("labels")
     lab.add_argument("--logs", nargs="+", required=True)
     lab.add_argument("--n", type=int, default=100)
@@ -244,7 +263,7 @@ def main() -> None:
     k.add_argument("--labels", nargs="+", required=True)
     k.add_argument("--key", required=True)
     a = ap.parse_args()
-    {"generate": cmd_generate, "score": cmd_score, "labels": cmd_labels,
+    {"generate": cmd_generate, "score": cmd_score, "refresh": cmd_refresh, "labels": cmd_labels,
      "kappa": cmd_kappa}[a.cmd](a)
 
 
