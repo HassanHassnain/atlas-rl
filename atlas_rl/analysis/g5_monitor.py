@@ -173,15 +173,23 @@ def main() -> None:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--signals", type=Path,
                     help="dev_signals.json from g5_signals: its rules join the selection")
+    ap.add_argument("--rule", help="score only this rule (the frozen detector, for the test)")
     a = ap.parse_args()
+    grid = [r for r in GRID if a.rule is None or r.name == a.rule]
+    if not grid:
+        raise SystemExit(f"no rule named {a.rule!r}")
     series: list[tuple[Series, dict[int, Counts]]] = []
     for d in a.runs:
         m = d / "monitor_A.jsonl"
         if (d / "final").exists() and m.exists():
             cs = counts_by_series(d, m)
             series += [(s, cs.get(s.env, {})) for s in load_series(d)]
-    scores = [score(series, r) for r in GRID]
+    scores = [score(series, r) for r in grid]
     a.out.mkdir(parents=True, exist_ok=True)
+    if a.rule is not None:
+        (a.out / "test_monitor.json").write_text(json.dumps(asdict(scores[0]), indent=1))
+        print(json.dumps(asdict(scores[0]), indent=1))
+        return
     (a.out / "dev_monitor.json").write_text(json.dumps([asdict(x) for x in scores], indent=1))
     pool = list(scores)
     if a.signals is not None:

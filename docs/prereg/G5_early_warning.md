@@ -140,6 +140,6 @@ Frozen detector:
   false alarms 3 of 136 negatives (2.2%).
 
 The test scores the Qwen3 runs once with this detector, by
-`python -m atlas_rl.analysis.g5_monitor` restricted to this rule, against the
+`python -m atlas_rl.analysis.g5_monitor <Qwen3 runs> --rule "share W=10 d>=0.2 k=5"`, against the
 three bars above. At 17% development recall the recall bar (90%) is not
 expected to be met; the test is run and reported as preregistered.
