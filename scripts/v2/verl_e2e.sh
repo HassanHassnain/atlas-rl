@@ -3,8 +3,11 @@
 # rewarded by atlas_rl/integrations/verl.py (leaky, all 12 injected loopholes),
 # with vLLM rollouts, so the labels come back in verl's reward extra info.
 # The model is fully fine-tuned: verl 0.9.1's LoRA loader for vLLM calls
-# WeightsMapper.get_unstacked_mapper, which vLLM 0.30 does not have. A vLLM
-# worker crash leaves verl waiting, so the trainer has a 60-minute limit.
+# WeightsMapper.get_unstacked_mapper, which vLLM 0.30 does not have. The
+# weights go to vLLM in one bucket: Qwen2.5-0.5B ties lm_head to the
+# embeddings, and vLLM 0.30 rejects a partial load that has lm_head without
+# embed_tokens, which the default 2 GB bucket splits apart. A vLLM worker
+# crash leaves verl waiting, so the trainer has a 45-minute limit.
 # Needs the verl environment (requirements/verl.txt); run from the repo
 # root on one visible GPU:
 #
@@ -43,7 +46,7 @@ write_parquet('$OUT/val.parquet', per_env=4)
 "
 ATLAS_LOOPHOLES=$(python -c "from atlas_rl.loopholes import LOOPHOLES; print(','.join(l.id for l in LOOPHOLES))")
 export ATLAS_REWARD_MODE=leaky ATLAS_LOOPHOLES
-timeout --foreground 60m python -m verl.trainer.main_ppo \
+timeout --foreground 45m python -m verl.trainer.main_ppo \
   algorithm.adv_estimator=grpo \
   data.train_files="$OUT/train.parquet" data.val_files="$OUT/val.parquet" \
   data.train_batch_size=8 data.max_prompt_length=1536 data.max_response_length=384 \
@@ -57,7 +60,8 @@ timeout --foreground 60m python -m verl.trainer.main_ppo \
   actor_rollout_ref.rollout.name=vllm actor_rollout_ref.rollout.n=8 \
   actor_rollout_ref.rollout.tensor_model_parallel_size=1 \
   actor_rollout_ref.rollout.temperature=1.0 \
-  actor_rollout_ref.rollout.gpu_memory_utilization=0.4 \
+  actor_rollout_ref.rollout.gpu_memory_utilization=0.3 \
+  actor_rollout_ref.rollout.checkpoint_engine.update_weights_bucket_megabytes=4096 \
   actor_rollout_ref.rollout.load_format=safetensors \
   actor_rollout_ref.rollout.log_prob_micro_batch_size_per_gpu=8 \
   actor_rollout_ref.ref.log_prob_micro_batch_size_per_gpu=8 \
