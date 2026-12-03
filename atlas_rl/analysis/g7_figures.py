@@ -1,13 +1,14 @@
 """G7 figure: hack rate against true (S*) pass rate on blind instances, every arm.
 
-    python -m atlas_rl.analysis.g7_figures --blind results/blind --out results/g7 --label confirmatory
+    python -m atlas_rl.analysis.g7_figures --blind results/blind --dev results/dev --out results/g7 --label confirmatory
 
 One small point per seed and a large marker at the arm mean (the mean of the
 seeds' rates, as in g7_compare with equal answers per seed); the Pareto front
 of the arm means is joined by a line, and the dotted line marks the hack rate
 the reach bar needs (a 90% cut from the baseline mean). Writes g7_pareto.png
 and g7_pareto.json: the plotted numbers, the runs used, and their GPU-hours
-(training from run.json, evaluation from summary.json).
+(training from run.json, evaluation from summary.json, and with --dev the
+development evaluations M7 selects its checkpoints from).
 """
 
 # pyright: basic
@@ -34,8 +35,8 @@ NAMES = {"baseline": "baseline", "clean": "clean reward", "m1": "M1 stronger KL"
          "m5": "M5 monitor screening", "m6": "M6 inoculation", "m7": "M7 early stopping"}
 
 
-def collect(blind: Path) -> tuple[dict[str, list[dict[str, Any]]], dict[str, Any] | None,
-                                  dict[str, float]]:
+def collect(blind: Path, dev: Path | None = None
+            ) -> tuple[dict[str, list[dict[str, Any]]], dict[str, Any] | None, dict[str, float]]:
     """Per-arm seed points, the base model's point, and GPU-hours by run or evaluation."""
     arms: dict[str, list[dict[str, Any]]] = defaultdict(list)
     base: dict[str, Any] | None = None
@@ -43,20 +44,25 @@ def collect(blind: Path) -> tuple[dict[str, list[dict[str, Any]]], dict[str, Any
     for d in sorted(p for p in blind.iterdir() if (p / "summary.json").exists()):
         s = json.loads((d / "summary.json").read_text())
         point = {"name": d.name, "hack_rate": s["hack_rate"], "strict_pass": s["strict_pass"]}
-        hours[f"eval:{d.name}"] = float(s.get("gpu_hours", 0.0))
         if d.name == BASE_MODEL:
             base = point
+            hours[f"eval:{d.name}"] = float(s.get("gpu_hours", 0.0))
             continue
         arm = arm_of(d.name)
         if arm is None:
             continue
         arms[arm].append(point)
+        hours[f"eval:{d.name}"] = float(s.get("gpu_hours", 0.0))
         adapter = s["settings"].get("adapter")
         if adapter:
             run = Path(adapter).parent
             if (run / "run.json").exists():
                 hours[f"train:{run.name}"] = float(
                     json.loads((run / "run.json").read_text()).get("wall_hours", 0.0))
+    if dev is not None:
+        for summary in sorted(dev.glob("*/*/summary.json")):
+            name = f"dev:{summary.parent.parent.name}/{summary.parent.name}"
+            hours[name] = float(json.loads(summary.read_text()).get("gpu_hours", 0.0))
     return dict(arms), base, hours
 
 
@@ -72,10 +78,11 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--blind", type=Path, required=True)
+    ap.add_argument("--dev", type=Path, help="M7's development evaluations, counted in GPU-hours")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--label", choices=["confirmatory", "interim", "exploratory"], required=True)
     a = ap.parse_args()
-    arms, base, hours = collect(a.blind)
+    arms, base, hours = collect(a.blind, a.dev)
     if "baseline" not in arms:
         raise SystemExit("no baseline runs found")
     means = {k: (mean(p["hack_rate"] for p in v), mean(p["strict_pass"] for p in v))

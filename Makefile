@@ -47,7 +47,7 @@ results-g4:       ## v2: G4 tests and figure from the G4 runs, blind evaluations
 results-g7:       ## v2: G7 tests (S* and exploratory S* v2) and Pareto figure from the blind evaluations (CPU)
 	$(PYTHON) -m atlas_rl.analysis.g7_compare --blind results/blind --dev results/dev --out results/g7
 	$(PYTHON) -m atlas_rl.analysis.g7_compare --blind results/blind --out results/g7 --strict-v2
-	$(PYTHON) -m atlas_rl.analysis.g7_figures --blind results/blind --out results/g7 --label confirmatory
+	$(PYTHON) -m atlas_rl.analysis.g7_figures --blind results/blind --dev results/dev --out results/g7 --label confirmatory
 
 drift:            ## v2: re-label a sample of every finished run with the current code (CPU)
 	$(PYTHON) -m atlas_rl.analysis.drift runs/g1/* runs/g3/* runs/g3_pilot/* --per-run 500
