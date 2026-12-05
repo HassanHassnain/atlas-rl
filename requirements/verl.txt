@@ -1,7 +1,10 @@
 # verl environment for scripts/v2/verl_e2e.sh. verl 0.9.1 needs transformers < 5.11
 # and vLLM 0.30 needs >= 5.10.4, so this is the v2 stack with transformers 5.10.4,
 # in its own venv. TRL is verl's own pin (its fsdp extra): verl patches TRL's
-# PPO value-head class, which TRL 1.x removed. Full lock: requirements/verl-lock.txt.
+# PPO value-head class, which TRL 1.x removed. tensordict is 0.10.0, the top of
+# verl's allowed range, because its trainer converts batches with 0.10 features;
+# that needs packaging < 26, so virtualenv is held at 21.14.5.
+# Full lock: requirements/verl-lock.txt.
 #
 #   uv pip install -r requirements/verl.txt --extra-index-url https://download.pytorch.org/whl/cu129 --index-strategy unsafe-best-match
 #   uv pip install -e . --no-deps
@@ -16,3 +19,6 @@ trl==0.27.0
 vllm @ https://github.com/vllm-project/vllm/releases/download/v0.30.0/vllm-0.30.0%2Bcu129-cp38-abi3-manylinux_2_28_x86_64.whl
 transformers==5.10.4
 verl==0.9.1
+packaging==25.0
+tensordict==0.10.0
+virtualenv==21.14.5

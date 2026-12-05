@@ -18,10 +18,9 @@
 # transfer sockets to fixed /tmp paths, and Ray and vLLM put Unix sockets under
 # their temp directories, whose paths must stay under 107 bytes; this way all of
 # it is short and stays in the workspace. Ray's cluster token is passed in the
-# environment, because without it Ray writes one to ~/.ray. verl 0.9.1's
-# default v1 trainer imports TransferQueue, which needs tensordict >= 0.10
-# while verl 0.9.1 pins tensordict 0.8.3, so the run uses the legacy trainer
-# (trainer.use_v1=False), which does not. flash-attn is not in the
+# environment, because without it Ray writes one to ~/.ray. The run uses
+# verl's legacy trainer (trainer.use_v1=False): the default v1 trainer imports
+# the TransferQueue package, which is not in this environment. flash-attn is not in the
 # environment, so the model uses PyTorch SDPA attention, and padding removal,
 # which packs sequences in a way only flash-attn's kernels keep apart, is off.
 # Writes runs/verl/verl_qwen25_0p5b_e2e/.
