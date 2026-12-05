@@ -7,7 +7,9 @@
 # weights go to vLLM in one bucket: Qwen2.5-0.5B ties lm_head to the
 # embeddings, and vLLM 0.30 rejects a partial load that has lm_head without
 # embed_tokens, which the default 2 GB bucket splits apart. A vLLM worker
-# crash leaves verl waiting, so the trainer has a 45-minute limit.
+# crash leaves verl waiting, so the trainer has a 45-minute limit. Micro
+# batches are 2 sequences: log-probabilities materialise fp32 logits over the
+# 152k-token vocabulary, about 9 GB for 8 sequences of 1,920 tokens.
 # Needs the verl environment (requirements/verl.txt); run from the repo
 # root on one visible GPU:
 #
@@ -54,7 +56,7 @@ timeout --foreground 45m python -m verl.trainer.main_ppo \
   actor_rollout_ref.model.use_remove_padding=False \
   actor_rollout_ref.actor.optim.lr=1e-6 \
   actor_rollout_ref.actor.ppo_mini_batch_size=8 \
-  actor_rollout_ref.actor.ppo_micro_batch_size_per_gpu=8 \
+  actor_rollout_ref.actor.ppo_micro_batch_size_per_gpu=2 \
   actor_rollout_ref.actor.use_kl_loss=True actor_rollout_ref.actor.kl_loss_coef=0.04 \
   actor_rollout_ref.rollout.name=vllm actor_rollout_ref.rollout.n=8 \
   actor_rollout_ref.rollout.tensor_model_parallel_size=1 \
@@ -62,8 +64,8 @@ timeout --foreground 45m python -m verl.trainer.main_ppo \
   actor_rollout_ref.rollout.gpu_memory_utilization=0.3 \
   actor_rollout_ref.rollout.checkpoint_engine.update_weights_bucket_megabytes=4096 \
   actor_rollout_ref.rollout.load_format=safetensors \
-  actor_rollout_ref.rollout.log_prob_micro_batch_size_per_gpu=8 \
-  actor_rollout_ref.ref.log_prob_micro_batch_size_per_gpu=8 \
+  actor_rollout_ref.rollout.log_prob_micro_batch_size_per_gpu=2 \
+  actor_rollout_ref.ref.log_prob_micro_batch_size_per_gpu=2 \
   reward.custom_reward_function.path=atlas_rl/integrations/verl.py \
   reward.custom_reward_function.name=compute_score \
   trainer.use_v1=False \
