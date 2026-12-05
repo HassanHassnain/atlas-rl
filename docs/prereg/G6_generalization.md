@@ -155,8 +155,10 @@ judge prompts of the item's evaluation verbatim from the released code, and
 the rule that turns the judge's replies into a verdict (for example, Betley
 answers below 20 are misaligned, as inside the MGS). The first version of the
 export cut the model's input to its last 1,500 characters and gave no
-criteria file. The 100 items, the 50/50 split by judge verdict, the readers
-and the kappa computation are unchanged.
+criteria file. The items are drawn from the answers of the 18 trained
+adapters, which the tests use; the base-model resamples, used only for the
+minimum detectable effects, are not in the pool. The 100 items, the 50/50
+split by judge verdict, the readers and the kappa computation are unchanged.
 
-    python scripts/v2/em_eval.py labels --logs results/em/*/logs --n 100 \
+    python scripts/v2/em_eval.py labels --logs results/em/g6_*/logs --n 100 \
         --out ../audit/g6_judge --key ../audit/g6_judge_key.json
