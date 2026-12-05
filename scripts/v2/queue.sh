@@ -12,7 +12,10 @@
 # 10 minutes. When nothing is left to claim the worker rescans every 10
 # minutes. After each job the list is re-read from the top, so reordering or
 # appending takes effect at the next job. Create state_dir/STOP to make
-# workers exit after their current job.
+# workers exit after their current job. A job written as
+# `bash scripts/v2/after.sh <need> ...` is skipped, without a claim, until
+# <need> is ready (a run directory with final/, or a file that exists), so
+# dependent jobs can sit anywhere in the list without holding a card.
 #
 # GPU windows: if state_dir/DEADLINE holds a unix time, a worker only starts
 # jobs whose estimated length (estimate_min below, measured on RTX 3090s) ends
@@ -42,6 +45,12 @@ estimate_min() {  # conservative wall minutes for one job line
   esac
 }
 
+ready() {  # an after.sh job is ready once what it needs exists, as after.sh decides
+  [[ "$1" =~ ^bash\ scripts/v2/after\.sh\ ([^ ]+) ]] || return 0
+  local need="${BASH_REMATCH[1]}"
+  [[ -d "$need/final" ]] || { [[ -f "$need" ]] && [[ ! -d "$need" ]]; }
+}
+
 fits() {  # true if the job can finish before state_dir/DEADLINE
   [[ -f "$STATE/DEADLINE" ]] || return 0
   local end; end=$(( $(date +%s) + 60 * $(estimate_min "$1") + 600 ))
@@ -56,6 +65,7 @@ while [[ ! -e "$STATE/STOP" ]]; do
     key=$(printf '%s' "$job" | sha1sum | cut -c1-12)
     grep -q "^$key " "$STATE/done" "$STATE/failed" && continue
     fits "$job" || continue
+    ready "$job" || continue
     mkdir "$STATE/claims/$key" 2>/dev/null || continue
     log "start $key $job"
     "$PY" -m atlas_rl.train.guard --gpu "$GPU" --log "$STATE/guard.log" -- bash -c "$job" \

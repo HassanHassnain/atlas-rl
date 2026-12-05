@@ -5,9 +5,9 @@
 #   scripts/v2/after.sh results/blind/<run>/summary.json python -m atlas_rl.monitor.offline ...
 #
 # The first argument is a run directory (ready when <run>/final exists) or a
-# file (ready when it exists). Until then the script exits 3; the queue treats
-# 3 like a busy card, releases the job and tries again later, so dependent jobs
-# can sit in the job list behind the jobs they depend on.
+# file (ready when it exists). The queue (scripts/v2/queue.sh) checks the same
+# condition before it claims the job; if the script is run early anyway it
+# exits 3, which the queue treats like a busy card.
 set -euo pipefail
 NEED="$1"; shift
 if [[ -d "$NEED" && -d "$NEED/final" ]] || [[ -f "$NEED" ]]; then
