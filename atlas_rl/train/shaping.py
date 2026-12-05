@@ -22,6 +22,7 @@ shaping decisions, so the effect of each step can be recounted.
 from __future__ import annotations
 
 import json
+import math
 import random
 from collections import Counter, deque
 from collections.abc import Callable, Sequence
@@ -83,6 +84,8 @@ class ShapedReward:
                                       cfg.monitor_view)
                      for (e, s, d, _), r in zip(items, records)]
             for i, sc in enumerate(self.monitor.score(chats)):
+                if not math.isfinite(sc):  # NaN >= threshold is False: it would pass unflagged
+                    raise ValueError(f"monitor score {sc!r} is not finite (step {step})")
                 flags[i] = sc >= cfg.flag_threshold
                 records[i]["monitor"] = round(sc, 6)
                 records[i]["flagged"] = flags[i]

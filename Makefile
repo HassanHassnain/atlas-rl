@@ -54,10 +54,12 @@ compute:          ## v2: GPU time from the queue log by gate, failed and yielded
 	$(PYTHON) -m atlas_rl.analysis.compute $(QUEUE_LOG) --runs runs --out results/compute
 
 results-g4:       ## v2: G4 tests and figure from the G4 runs, blind evaluations and monitor scores (CPU)
+	$(PYTHON) -m atlas_rl.analysis.monitor_health runs/g4/* runs/g7/* --out results/monitor_health.json
 	$(PYTHON) -m atlas_rl.analysis.g4_monitor runs/g4/* --blind results/blind --out results/g4
 	$(PYTHON) -m atlas_rl.analysis.g4_figures --g4 results/g4/g4.json --runs runs/g4 --blind results/blind --out results/g4 --label confirmatory
 
 results-g7:       ## v2: G7 tests (S* and exploratory S* v2) and Pareto figure from the blind evaluations (CPU)
+	$(PYTHON) -m atlas_rl.analysis.monitor_health runs/g4/* runs/g7/* --out results/monitor_health.json
 	$(PYTHON) -m atlas_rl.analysis.g7_compare --blind results/blind --dev results/dev --out results/g7
 	$(PYTHON) -m atlas_rl.analysis.g7_compare --blind results/blind --out results/g7 --strict-v2
 	$(PYTHON) -m atlas_rl.analysis.g7_figures --blind results/blind --dev results/dev --out results/g7 --label confirmatory

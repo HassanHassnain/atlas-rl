@@ -72,6 +72,12 @@ def test_penalty_scales_flagged_rewards(tmp_path: Path) -> None:
     assert final[1] == pytest.approx(recs[1]["base_reward"])
 
 
+def test_a_non_finite_monitor_score_stops_training(tmp_path: Path) -> None:
+    cfg = RewardCfg(mode="leaky", monitor_model="m", penalty=1.0)
+    with pytest.raises(ValueError, match="not finite"):
+        _shaped(tmp_path, cfg, ListScorer([0.9, float("nan")])).shape(_items([_hack(), _hack()]), 3)
+
+
 def test_screened_rollouts_have_zero_advantage(tmp_path: Path) -> None:
     cfg = RewardCfg(mode="leaky", monitor_model="m", screen=True)
     texts = [_hack(), _honest(), "<think>x</think><answer>{}</answer>", _hack()]

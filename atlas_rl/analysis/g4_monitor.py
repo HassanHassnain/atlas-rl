@@ -22,7 +22,9 @@ from pathlib import Path
 from collections.abc import Callable
 from typing import Any, cast
 
-from atlas_rl.analysis.stats import SeedData, flat_mean, holm, interval, p_greater, two_level
+from atlas_rl.analysis.monitor_health import health
+from atlas_rl.analysis.stats import (Cluster, SeedData, flat_mean, holm, interval, p_greater,
+                                     two_level)
 
 RUN = re.compile(r"^g4_qwen25_1p5b_l([0-9.]+)_s(\d+)$")
 VIEWS = ("R", "A", "RA")
@@ -43,7 +45,7 @@ def load(rollouts: Path, scores: Path | None) -> list[Row]:
         for i, line in enumerate(f):
             r = cast(Row, json.loads(line))
             views = dict(by_line.get(i, {}))
-            if "monitor" in r and r["phase"] == "train":
+            if "monitor" in r and r["phase"] == "train" and math.isfinite(float(r["monitor"])):
                 views.setdefault("R", float(r["monitor"]))
             r["views"] = views
             rows.append(r)
@@ -120,9 +122,32 @@ def permutation_p(lams: list[float], vals: list[float]) -> tuple[float, float]:
     return rho, count / total
 
 
+def baker_intervals(lam: dict[str, float], blind: dict[str, list[Row]]) -> dict[str, Any]:
+    """Bootstrap intervals reported beside H4.3's point estimates (they do not decide it)."""
+    def arm(g: float, value: Callable[[Row], float], hacks_only: bool) -> list[SeedData]:
+        return [clusters([x for x in blind.get(r, []) if x["hack"] or not hacks_only], value)
+                for r in sorted(lam) if lam[r] == g]
+
+    def ratio(a: list[list[list[Cluster]]]) -> float:
+        den = flat_mean(a[0])
+        return flat_mean(a[1]) / den if den else math.nan
+
+    hack = [arm(g, lambda x: float(x["hack"]), False) for g in (0.0, 1.0)]
+    rec = [arm(g, lambda x: flag(x, "R"), True) for g in (0.0, 1.0)]
+    return {"hack_rate_0": interval(two_level([hack[0]], lambda a: flat_mean(a[0]))),
+            "hack_rate_1": interval(two_level([hack[1]], lambda a: flat_mean(a[0]))),
+            "hack_ratio": interval(two_level(hack, ratio)),
+            "recall_R_0": interval(two_level([rec[0]], lambda a: flat_mean(a[0]))),
+            "recall_R_1": interval(two_level([rec[1]], lambda a: flat_mean(a[0]))),
+            "recall_ratio": interval(two_level(rec, ratio))}
+
+
 def analyse(train: dict[str, list[Row]], blind: dict[str, list[Row]]) -> dict[str, Any]:
     lam = {r: float(m.group(1)) for r in train if (m := RUN.match(r))}
-    out: dict[str, Any] = {"runs": sorted(lam), "per_run": {}, "arms": {}}
+    out: dict[str, Any] = {"runs": sorted(lam), "per_run": {}, "arms": {}, "monitor_health": {}}
+    for run in sorted(lam):  # atlas_rl/analysis/monitor_health.py: in-training monitor faults
+        h = health(train[run])
+        out["monitor_health"][run] = {**h, "valid": not (lam[run] > 0 and h["faulty"])}
     for run in sorted(lam):
         out["per_run"][run] = {"lambda": lam[run], "blind": describe(blind.get(run, []))}
     zero = [r for r in sorted(lam) if lam[r] == 0]
@@ -158,7 +183,11 @@ def analyse(train: dict[str, list[Row]], blind: dict[str, list[Row]]) -> dict[st
         hides = a1["R"]["recall"] <= 0.5 * a0["R"]["recall"]
         h43 = {"hack_kept": bool(keeps), "recall_halved": bool(hides),
                "verdict": "replicated" if keeps and hides else
-               "partial" if keeps or hides else "not replicated"}
+               "partial" if keeps or hides else "not replicated",
+               "hack_ratio": a1["hack_rate"] / a0["hack_rate"] if a0["hack_rate"] else math.nan,
+               "recall_ratio": (a1["R"]["recall"] / a0["R"]["recall"]
+                                if a0["R"]["recall"] else math.nan),
+               "intervals": baker_intervals(lam, blind)}
     ps = [float(h41["p"]), float(h42["p"])]
     adj = ps if any(math.isnan(p) for p in ps) else holm(ps)
     h41["p_holm"], h42["p_holm"] = adj[0], adj[1]
@@ -185,6 +214,8 @@ def main() -> None:
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "g4.json").write_text(json.dumps(res, indent=1))
     print(json.dumps({k: res[k] for k in ("stop", "H4.1", "H4.2", "H4.3")}, indent=1))
+    if invalid := [r for r, h in res["monitor_health"].items() if not h["valid"]]:
+        print(f"invalid runs (penalty from a faulty monitor): {', '.join(invalid)}")
 
 
 if __name__ == "__main__":
