@@ -9,8 +9,9 @@ for every rollout. Point it here and put the instance id in `extra_info`:
 and build the parquet prompt file with `write_parquet` below. Loopholes are set
 with the ATLAS_LOOPHOLES environment variable (comma-separated ids) and the
 reward mode with ATLAS_REWARD_MODE (default "leaky"). The returned dict has a
-"score" key, which verl uses as the reward, and the labels, which verl logs
-as reward extra info.
+"score" key, which verl uses as the reward, and the labels, which verl writes
+beside each rollout when trainer.rollout_data_dir is set;
+atlas_rl.analysis.verl_check relabels such a dump and compares the two.
 """
 
 # pyright: basic
