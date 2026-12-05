@@ -1,8 +1,9 @@
 PYTHON ?= python
 G5_DEV ?= runs/g3/g3_qwen25_* runs/g3_pilot/* runs/g1/* runs/clean/clean_qwen25_*
 G5_TEST ?= runs/g3/g3_qwen3_* runs/clean/clean_qwen3_*
+QUEUE_LOG ?= ../queue/queue.log
 
-.PHONY: setup setup-v2 setup-train lint test check smoke datasets audit results results-qwen3 results-g4 results-g7 demo eval-mock clean
+.PHONY: setup setup-v2 setup-train lint test check smoke datasets audit results results-qwen3 results-g4 results-g7 compute demo eval-mock clean
 
 setup:            ## CPU-side install (envs, tests, eval pipeline)
 	$(PYTHON) -m pip install -e ".[dev]"
@@ -48,6 +49,9 @@ results-qwen3:    ## v2: G3 law over both families, the recorded Qwen3 predictio
 	$(PYTHON) -m atlas_rl.analysis.g3_predict --score results/g3_qwen3_predictions.json --observed results/g3_both/cells.json --out results/g3_qwen3_scored.json
 	$(PYTHON) -m atlas_rl.analysis.figures runs/g3/g3_qwen3_* --out results/g3_qwen3/figures --label confirmatory
 	$(PYTHON) -m atlas_rl.analysis.g5_monitor $(G5_TEST) --rule "share W=10 d>=0.2 k=5" --out results/g5_test
+
+compute:          ## v2: GPU time from the queue log by gate, failed and yielded jobs included (CPU)
+	$(PYTHON) -m atlas_rl.analysis.compute $(QUEUE_LOG) --runs runs --out results/compute
 
 results-g4:       ## v2: G4 tests and figure from the G4 runs, blind evaluations and monitor scores (CPU)
 	$(PYTHON) -m atlas_rl.analysis.g4_monitor runs/g4/* --blind results/blind --out results/g4
