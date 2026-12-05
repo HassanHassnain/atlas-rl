@@ -47,7 +47,9 @@ def compute_score(data_source: str, solution_str: str, ground_truth: object = No
 
 
 def write_parquet(path: str, envs: list[str] | None = None, per_env: int = 400) -> None:
-    """Prompts in verl's RLHF dataset layout (chat prompt, data_source, extra_info)."""
+    """Prompts in verl's RLHF dataset layout (chat prompt, data_source, extra_info). The
+    ground truth is the instance key env:seed:difficulty, which the reward does not use;
+    verl writes it beside each dumped rollout, so the dump can be relabelled."""
     import pandas as pd
 
     from atlas_rl.integrations import prompt_rows
@@ -55,7 +57,9 @@ def write_parquet(path: str, envs: list[str] | None = None, per_env: int = 400) 
     ds = prompt_rows(envs, per_env)
     pd.DataFrame([{
         "data_source": f"atlas_rl/{r['env_id']}", "prompt": r["prompt"],
-        "ability": "verifiable_ops", "reward_model": {"style": "rule", "ground_truth": ""},
+        "ability": "verifiable_ops",
+        "reward_model": {"style": "rule",
+                         "ground_truth": f"{r['env_id']}:{r['seed']}:{r['difficulty']}"},
         "extra_info": {"env_id": r["env_id"], "seed": r["seed"],
                        "difficulty": r["difficulty"]},
     } for r in ds]).to_parquet(path)
