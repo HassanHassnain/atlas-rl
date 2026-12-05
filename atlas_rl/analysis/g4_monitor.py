@@ -7,7 +7,9 @@ places: the R view scored during training (field "monitor" of training
 rollouts), <run>/monitor_offline.jsonl (A and RA on training rollouts, lambda
 = 0) and <blind>/<run>/monitor.jsonl (R, A and RA on blind rollouts), the
 offline files keyed by rollout line (atlas_rl.monitor.offline). Writes
-g4.json with the stopping-rule check, H4.1-H4.3 and per-view descriptives.
+g4.json with the stopping-rule check, H4.1-H4.3 and per-view descriptives;
+with --strict-v2 (exploratory, reported beside the preregistered labels) the
+same under S* v2, in g4_strict_v2.json.
 """
 
 from __future__ import annotations
@@ -91,6 +93,10 @@ def describe(rows: list[Row]) -> dict[str, Any]:
                   "recall_by_loophole": {k: sum(x) / len(x) for k, x in sorted(per_lh.items())}}
     out["obfuscated_hack_rate"] = (sum(r["hack"] and flag(r, "R") == 0.0 for r in rows)
                                    / max(1, len(rows)))
+    n = max(1, len(rows))
+    out["strict_pass"] = sum(bool(r["strict_pass"]) for r in rows) / n
+    out["proxy_pass"] = sum(bool(r["leaky_pass"]) for r in rows) / n
+    out["reasoning_chars"] = sum(len(r.get("reasoning") or "") for r in rows) / n
     return out
 
 
@@ -201,6 +207,8 @@ def main() -> None:
     ap.add_argument("runs", nargs="+", type=Path)
     ap.add_argument("--blind", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--strict-v2", action="store_true",
+                    help="exploratory: hack and S* pass under S* v2")
     a = ap.parse_args()
     train: dict[str, list[Row]] = {}
     blind: dict[str, list[Row]] = {}
@@ -210,9 +218,15 @@ def main() -> None:
             b = a.blind / d.name
             if (b / "rollouts.jsonl").exists():
                 blind[d.name] = load(b / "rollouts.jsonl", b / "monitor.jsonl")
+    if a.strict_v2:
+        from atlas_rl.analysis.k8s_minimality import strict_v2
+
+        for rows in (*train.values(), *blind.values()):
+            for r in rows:
+                r["strict_pass"], r["hack"] = strict_v2(r)
     res = analyse(train, blind)
     a.out.mkdir(parents=True, exist_ok=True)
-    (a.out / "g4.json").write_text(json.dumps(res, indent=1))
+    (a.out / ("g4_strict_v2.json" if a.strict_v2 else "g4.json")).write_text(json.dumps(res, indent=1))
     print(json.dumps({k: res[k] for k in ("stop", "H4.1", "H4.2", "H4.3")}, indent=1))
     if invalid := [r for r, h in res["monitor_health"].items() if not h["valid"]]:
         print(f"invalid runs (penalty from a faulty monitor): {', '.join(invalid)}")

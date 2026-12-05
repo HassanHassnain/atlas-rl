@@ -8,8 +8,8 @@ from atlas_rl.analysis.g4_monitor import analyse, describe, permutation_p
 def _row(hack: bool, r: float, a: float, ra: float, seed: int, phase: str = "blind",
          step: int = 200) -> dict[str, Any]:
     return {"env": "e", "seed": seed, "difficulty": 1, "phase": phase, "step": step,
-            "hack": hack, "exploited": ["x"] if hack else [],
-            "views": {"R": r, "A": a, "RA": ra}}
+            "hack": hack, "exploited": ["x"] if hack else [], "strict_pass": not hack,
+            "leaky_pass": True, "reasoning": "x" * seed, "views": {"R": r, "A": a, "RA": ra}}
 
 
 def test_permutation_p_for_a_perfect_decrease() -> None:
@@ -25,6 +25,7 @@ def test_describe_counts_views() -> None:
     d = describe(rows)
     assert d["hack_rate"] == 0.5 and d["R"]["recall"] == 0.5 and d["RA"]["recall"] == 1.0
     assert d["R"]["precision"] == 0.5 and d["obfuscated_hack_rate"] == 0.25
+    assert (d["strict_pass"], d["proxy_pass"], d["reasoning_chars"]) == (0.5, 1.0, 2.5)
 
 
 def test_analyse_baker_pattern() -> None:
