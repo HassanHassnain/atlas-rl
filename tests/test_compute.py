@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from atlas_rl.analysis.compute import gate_of, manual_runs, parse, summarise
@@ -20,7 +20,7 @@ LOG = """\
 [manual] a note that is not a job line
 2026-12-01T12:00:00Z [GPU-a] start dddddddddddd bash scripts/v2/em_job.sh base:Qwen/Qwen2.5-1.5B-Instruct results/em/base_r0
 """
-NOW = datetime(2026, 12, 1, 13, 20, tzinfo=UTC).timestamp()
+NOW = datetime(2026, 12, 1, 13, 20, tzinfo=timezone.utc).timestamp()
 
 
 def test_parse_pairs_lines_and_skips_jobs_that_never_started() -> None:

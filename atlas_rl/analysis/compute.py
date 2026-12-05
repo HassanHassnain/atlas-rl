@@ -19,7 +19,7 @@ import re
 import time
 from dataclasses import asdict, dataclass
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, cast
 
@@ -71,7 +71,7 @@ def outcome_of(rc: int) -> str:
 
 
 def _ts(s: str) -> float:
-    return datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC).timestamp()
+    return datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
 
 
 def parse(lines: Sequence[str], now: float) -> list[Job]:
