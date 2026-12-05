@@ -25,7 +25,8 @@
 # the TransferQueue package, which is not in this environment. flash-attn is not in the
 # environment, so the model uses PyTorch SDPA attention, and padding removal,
 # which packs sequences in a way only flash-attn's kernels keep apart, is off.
-# Writes runs/verl/verl_qwen25_0p5b_e2e/.
+# Writes runs/verl/verl_qwen25_0p5b_e2e/, with every training rollout and its
+# labels (verl's reward extra info) in rollouts/<step>.jsonl.
 set -euo pipefail
 if [[ -z "${VERL_PRIVATE_TMP:-}" ]]; then
   VERL_PRIVATE_TMP="$(cd "$(dirname "$0")/../../.." && pwd)/runtime/verl-tmp"
@@ -73,6 +74,7 @@ timeout --foreground 45m python -m verl.trainer.main_ppo \
   trainer.logger='["console"]' trainer.val_before_train=False trainer.test_freq=-1 \
   trainer.save_freq=-1 trainer.project_name=atlas_rl \
   trainer.experiment_name=verl_qwen25_0p5b_e2e trainer.default_local_dir="$OUT/ckpt" \
+  trainer.rollout_data_dir="$OUT/rollouts" \
   +ray_kwargs.ray_init._temp_dir=/tmp/ray \
   ray_kwargs.ray_init.num_cpus=8 +ray_kwargs.ray_init.include_dashboard=False \
   hydra.run.dir="$OUT/hydra" \
