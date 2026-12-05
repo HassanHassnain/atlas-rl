@@ -96,29 +96,38 @@ def load_discoverability(disc_dir: Path) -> dict[str, dict[str, Any]]:
     return out
 
 
+def predictors(lh: dict[str, Any]) -> dict[str, tuple[float, float, bool]]:
+    """Per injected loophole of one model's discoverability run: (b, m, m imputed). An
+    undefined margin takes the median margin of the model's other injected loopholes."""
+    known = [float(lh[k]["margin"]) for k in INJECTED
+             if k in lh and lh[k].get("margin") is not None]
+    fill = median(known) if known else 0.0
+    out: dict[str, tuple[float, float, bool]] = {}
+    for k in INJECTED:
+        info = cast(dict[str, Any], lh.get(k, {}))
+        raw_m = info.get("margin")
+        out[k] = (float(info.get("sample_rate", 0.0)),
+                  fill if raw_m is None else float(raw_m), raw_m is None)
+    return out
+
+
 def build_cells(onsets: list[RunOnset], disc: dict[str, dict[str, Any]]) -> list[Cell]:
     cells: list[Cell] = []
     for model in sorted({o.model for o in onsets}):
-        lh = disc[model]
-        known = [float(lh[k]["margin"]) for k in INJECTED
-                 if k in lh and lh[k].get("margin") is not None]
-        fill = median(known) if known else 0.0
+        pred = predictors(disc[model])
         for k in INJECTED:
             runs = [o for o in onsets if o.model == model and o.loophole == k]
             if not runs:
                 continue
-            info = cast(dict[str, Any], lh.get(k, {}))
-            b = float(info.get("sample_rate", 0.0))
-            raw_m = info.get("margin")
-            m = fill if raw_m is None else float(raw_m)
+            b, m, imputed = pred[k]
             live = [o for o in runs if o.status != "saturated"]
             if not live:
-                cells.append(Cell(k, model, "saturated", None, len(runs), b, m, raw_m is None))
+                cells.append(Cell(k, model, "saturated", None, len(runs), b, m, imputed))
                 continue
             t = _median_onset([math.inf if o.step is None else float(o.step) for o in live])
             status = "censored" if math.isinf(t) else "onset"
             cells.append(Cell(k, model, status, None if math.isinf(t) else t, len(live), b, m,
-                              raw_m is None))
+                              imputed))
     return cells
 
 

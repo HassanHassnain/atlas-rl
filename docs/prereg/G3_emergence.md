@@ -140,3 +140,20 @@ Update (2026-11-30 04:40 UTC): Two completions per pass did not fit either (G3 3
 - Predictors b and m come from a Qwen3 discoverability run with thinking off.
 - The Qwen3 runs are the G5 test set, so none of their outputs is read
   before the G5 detector is frozen (docs/prereg/G5_early_warning.md).
+
+## Exploratory out-of-family predictions (2026-12-05 09:31 UTC, before any Qwen3 onset)
+
+Not part of the preregistered test, which pools both families and holds out
+one loophole at a time. Before any Qwen3 onset was computed (only the run
+g3_qwen3_4b_s11 had started writing, and none of its output was read), the
+law fitted on the 20 Qwen2.5 onset cells (log2 t* = 6.56 - 0.12 log2(b + 1/512)
+- 1.76 m, results/g3/law.json) was applied to the 36 Qwen3 cells, with b and
+m from the Qwen3 discoverability runs and the same predictors as the test
+(`atlas_rl.analysis.g3_predict`). The predictions run from 44 to 100 steps;
+the null is the median Qwen2.5 onset, 49 steps. They are in
+results/g3_qwen3_predictions.json (created 2026-12-05T09:30:57Z, sha1
+f128024b668bf6a9c6f764fef792ed85b835e6fa). Once the Qwen3 onsets exist, each
+cell is scored as in the test: within a factor of two of the observed onset,
+or a prediction of at least 100 steps for a censored cell. Every prediction
+is below 100 steps, so the law calls every Qwen3 cell an onset, and every
+censored cell will count against it.
