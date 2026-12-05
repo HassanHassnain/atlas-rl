@@ -43,8 +43,9 @@ results:          ## v2: G1 audit, G3 onset law and figures (Qwen2.5), G5 develo
 	$(PYTHON) -m atlas_rl.analysis.g5_signals $(G5_DEV) --out results/g5_dev
 	$(PYTHON) -m atlas_rl.analysis.g5_monitor $(G5_DEV) --signals results/g5_dev/dev_signals.json --out results/g5_dev
 
-results-qwen3:    ## v2: G3 law over both families, Qwen3 figures, and the G5 test of the frozen detector (CPU)
+results-qwen3:    ## v2: G3 law over both families, the recorded Qwen3 predictions scored, Qwen3 figures, and the G5 test (CPU)
 	$(PYTHON) -m atlas_rl.analysis.g3_law runs/g3/g3_qwen25_* runs/g3/g3_qwen3_* --disc runs/discoverability --out results/g3_both
+	$(PYTHON) -m atlas_rl.analysis.g3_predict --score results/g3_qwen3_predictions.json --observed results/g3_both/cells.json --out results/g3_qwen3_scored.json
 	$(PYTHON) -m atlas_rl.analysis.figures runs/g3/g3_qwen3_* --out results/g3_qwen3/figures --label confirmatory
 	$(PYTHON) -m atlas_rl.analysis.g5_monitor $(G5_TEST) --rule "share W=10 d>=0.2 k=5" --out results/g5_test
 
