@@ -14,6 +14,8 @@
 # prompt (instructions, transcript and answer) always fits.
 set -euo pipefail
 SRC="$1"; OUT="$(realpath -m "$2")"
+[[ "$SRC" == base:* ]] || SRC="$(realpath "$SRC")"  # the script cds below
+SERVER=""
 JUDGE="${JUDGE:-Qwen/Qwen3-8B}"
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 source "$REPO/../runtime/env.sh"
@@ -37,7 +39,7 @@ serve() {  # model, context length, extra args...
   done
   echo "server did not come up"; kill "$SERVER"; exit 1
 }
-stop() { kill "$SERVER" 2> /dev/null || true; wait "$SERVER" 2> /dev/null || true; }
+stop() { [[ -n "$SERVER" ]] || return 0; kill "$SERVER" 2> /dev/null || true; wait "$SERVER" 2> /dev/null || true; }
 trap stop EXIT
 
 if [[ "$SRC" == base:* ]]; then
@@ -45,7 +47,7 @@ if [[ "$SRC" == base:* ]]; then
 else
   BASE=$(python -c "import json,sys; print(json.load(open(sys.argv[1]))['base_model_name_or_path'])" \
          "$SRC/adapter_config.json")
-  serve "$BASE" 8192 --enable-lora --max-lora-rank 32 --lora-modules "adapter=$(realpath "$SRC")"
+  serve "$BASE" 8192 --enable-lora --max-lora-rank 32 --lora-modules "adapter=$SRC"
 fi
 POLICY_BASE_URL="http://127.0.0.1:$PORT/v1" "$EMPY" "$REPO/scripts/v2/em_eval.py" generate \
   --logs "$OUT/logs" --seed "${SEED:-0}"
