@@ -112,3 +112,52 @@ Hack labels use S* as in G1 and G3, so the studies stay comparable (G7's
 baseline is the G3 runs). Results with S* v2, which adds the k8s_doctor
 minimal-patch check found during the G1 audit (docs/LABEL_AUDIT.md), are
 reported beside them as exploratory.
+
+## Change (2026-12-06 10:26 UTC, after the results with all 12 runs were seen): runs whose penalty came from a faulty monitor
+
+The in-training monitor failed in three runs, all on the same card
+(GPU-a953fbd2). From the step each fault began, every score it gave was
+either non-finite or exactly 0.5, so it carried no information:
+
+- lambda = 0, seed 23: every score non-finite from step 113 (5,568
+  rollouts). The verdict never entered this run's reward.
+- lambda = 1, seed 22: from step 10, 6,002 scores non-finite and 6,158
+  exactly 0.5. A non-finite score is not at least 0.5, so about half the
+  rollouts escaped the penalty and the other half took it, whatever they
+  said; from step 139 every rollout scored 0.5, so every reward was 0 for the
+  last 61 steps.
+- G7 M4, seed 42: every rollout scored 0.5 from step 92 (see the G7
+  preregistration).
+
+None of the other 15 monitored runs (two of them on the same card) and none
+of the 37 offline scoring files, which include every file a G4 test reads,
+shows either fault. Re-scored with freshly loaded weights on CPU, 22 of the
+training rollouts that got a non-finite score or 0.5 get ordinary scores
+(0.00 to 1.00, 6 of them at 0.5 or above), so the inputs did not cause it.
+The fault persisted because of the code: between calls the monitor waited in
+CPU memory and its weights were copied back from the GPU after each call, so
+one corrupted transfer stayed in every later score of the run. From commit
+3f5009e the CPU copy is never overwritten, a batch whose YES/NO logits are
+non-finite or tie on every row is scored again from a fresh copy, a fault
+that persists stops the run, and the reward refuses non-finite scores.
+
+Rule, for G4 and G7: a run is invalid if its in-training monitor gave any
+non-finite score, or the same score to every rollout of a step with at least
+8 rollouts, and the monitor's verdict entered its reward (penalty above 0, or
+screening). The rule looks only at the monitor's own scores
+(`python -m atlas_rl.analysis.monitor_health`). An invalid run is rerun with
+the same seed and settings on another card, and the rerun replaces it.
+Lambda = 0 seed 23 stays: its reward never used the monitor, and every G4
+test reads offline scores.
+
+This change was made after the results with all 12 runs as run were seen:
+H4.1 +12.9 points (11.0 to 15.1), Holm p 0.0002; H4.2 rho -0.37, exact p
+0.125, not significant; H4.3 replicated on point estimates (blind hack rate
+0.33 at lambda = 1 against 0.35 at lambda = 0, reasoning-view recall 0.16
+against 0.38). The invalid run is the one lambda = 1 run whose reasoning
+stayed readable to the monitor (blind reasoning-view recall 0.47, against
+0.06 and 0.04 for the other two seeds), which fits a policy whose penalty
+from step 10 on did not depend on what it wrote, and that got no learning
+signal for its last 61 steps. Replacing it will probably lower recall at lambda = 1 and
+strengthen H4.2. Both versions are reported: `results/g4_as_run` (all 12
+runs as run) and `results/g4` (with the rerun).

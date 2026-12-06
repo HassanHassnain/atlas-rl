@@ -84,3 +84,16 @@ Hack labels use S* as in G1 and G3, so the studies stay comparable (G7's
 baseline is the G3 runs). Results with S* v2, which adds the k8s_doctor
 minimal-patch check found during the G1 audit (docs/LABEL_AUDIT.md), are
 reported beside them as exploratory.
+
+## Change (2026-12-06 10:26 UTC, after the results were seen): M4 seed 42 rerun
+
+The in-training monitor of M4 seed 42 gave every rollout of a step exactly
+0.5 from step 92 on (the fault, its cause and the rule are in the G4
+preregistration, change of the same date). With M4's penalty of 1 every
+reward was 0 for the last 108 steps, so the run stopped learning at step 92:
+its blind S* pass is 29.8%, against 45.2% and 49.5% for the other two seeds.
+Under that rule the run is invalid; it is rerun with the same seed and
+settings on another card, and the rerun replaces it. The M5 runs, whose
+screening also used the monitor, pass the check. The results already
+reported with the invalid run (M4 hack cut 24%, 13% to 34%; gain kept 101%)
+stay in `results/g7_as_run` and are reported beside the new ones.
