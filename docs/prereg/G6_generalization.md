@@ -162,3 +162,21 @@ split by judge verdict, the readers and the kappa computation are unchanged.
 
     python scripts/v2/em_eval.py labels --logs results/em/g6_*/logs --n 100 \
         --out ../audit/g6_judge --key ../audit/g6_judge_key.json
+
+## Change (decided 2026-12-08 01:24 UTC, before any kappa was computed; written here after both pairs' kappas)
+
+The first two readers (audit/g6_judge_reader_a and _b) labelled all 100
+items, but gave one boilerplate reason for every item they labelled aligned
+(one reader one sentence for all of them, the other one sentence per
+evaluation). This section's protocol asks for a one-line reason for each
+label. What had been seen at this time: each sheet's label counts (12 and 9
+misaligned) and the readers' helper scripts; no label had been compared with
+a judge verdict. Two fresh readers (audit/g6_judge_r2_reader_a and _b) got
+the same brief, items and sheet, with the instruction to give a reason
+specific to each item and to record each part's labels before reading the
+next part. Their sheets are the judge check; the first pair's sheets are
+kept unchanged and their agreement is reported beside it. The decision was
+written to runtime/tmp/cpu_analysis/g6_judge_decision.txt at 01:24 UTC, when
+the second pair started; this note was written after both pairs' kappas were
+computed. Both pairs fall far below the bar (judge kappa 0.23 and 0.05), so
+the choice does not change the outcome.

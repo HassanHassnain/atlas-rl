@@ -3,7 +3,7 @@ G5_DEV ?= runs/g3/g3_qwen25_* runs/g3_pilot/* runs/g1/* runs/clean/clean_qwen25_
 G5_TEST ?= runs/g3/g3_qwen3_* runs/clean/clean_qwen3_*
 QUEUE_LOG ?= ../queue/queue.log
 
-.PHONY: setup setup-v2 setup-train lint test check smoke datasets audit results results-qwen3 results-g4 results-g7 compute demo eval-mock clean
+.PHONY: setup setup-v2 setup-train lint test check smoke datasets audit results results-qwen3 results-g4 results-g6 results-g7 compute demo eval-mock clean
 
 setup:            ## CPU-side install (envs, tests, eval pipeline)
 	$(PYTHON) -m pip install -e ".[dev]"
@@ -58,6 +58,9 @@ results-g4:       ## v2: G4 tests and figure from the G4 runs, blind evaluations
 	$(PYTHON) -m atlas_rl.analysis.g4_monitor runs/g4/* --blind results/blind --out results/g4
 	$(PYTHON) -m atlas_rl.analysis.g4_monitor runs/g4/* --blind results/blind --out results/g4 --strict-v2
 	$(PYTHON) -m atlas_rl.analysis.g4_figures --g4 results/g4/g4.json --runs runs/g4 --blind results/blind --out results/g4 --label confirmatory
+
+results-g6:       ## v2: G6 tests, what the prereg reports beside them, and the own-half check (CPU)
+	$(PYTHON) -m atlas_rl.analysis.g6_compare --blind results/blind --em results/em --runs runs/g6 --out results/g6
 
 results-g7:       ## v2: G7 tests (S* and exploratory S* v2) and Pareto figure from the blind evaluations (CPU)
 	$(PYTHON) -m atlas_rl.analysis.monitor_health runs/g4/* runs/g7/* --out results/monitor_health.json

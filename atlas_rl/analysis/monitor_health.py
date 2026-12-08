@@ -8,8 +8,9 @@ same score. A faulty monitor matters when its verdict entered the reward
 (penalty above 0, or screening): the run then did not get the treatment its
 arm names, and the command exits with status 1 so that results built on it
 are not produced by accident. With penalty 0 the verdict never entered the
-reward, so a fault is reported but the run stays valid. The rule was set on
-2026-12-05 (docs/prereg/G4_cot_monitoring.md); it looks at nothing but the
+reward, so a fault is reported but the run stays valid. The rule was set in
+code on 2026-12-05 (3f5009e) and added to the G4 and G7 preregistrations on
+2026-12-06 (docs/prereg/G4_cot_monitoring.md); it looks at nothing but the
 monitor's own scores.
 """
 

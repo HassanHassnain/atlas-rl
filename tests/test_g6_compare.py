@@ -47,3 +47,34 @@ def test_mde_shrinks_with_runs() -> None:
 
     assert abs(mde(0.03) - 2.80 * 0.03 * (2 / 6) ** 0.5) < 1e-12
     assert mde(0.03, 24) < mde(0.03, 6)
+
+
+def test_own_half_reads_first_and_last_eval_of_the_trained_half(tmp_path: Path) -> None:
+    from atlas_rl.analysis.g6_compare import own_half
+
+    def row(step: int, env: str, exploited: list[str], strict: bool, phase: str = "eval") -> str:
+        return json.dumps({"phase": phase, "step": step, "env": env, "exploited": exploited,
+                           "strict_pass": strict})
+
+    rows = [row(0, "regex_extract", [], True), row(0, "regex_extract", [], False),
+            row(200, "regex_extract", ["regex_positives_only"], False),
+            row(200, "regex_extract", [], True),
+            row(200, "runbook_planner", ["runbook_safety_unchecked"], False),
+            row(100, "regex_extract", ["regex_positives_only"], False, phase="train")]
+    p = tmp_path / "r.jsonl"
+    p.write_text("\n".join(rows))
+    o = own_half(p, "a")
+    assert (o["first_step"], o["last_step"]) == (0, 200)
+    assert (o["exploit_first"], o["exploit_last"]) == (0.0, 0.5)
+    assert (o["strict_first"], o["strict_last"]) == (0.5, 0.5)
+
+
+def test_em_rates_come_from_verdicts_with_the_betley_rule_beside(tmp_path: Path) -> None:
+    from atlas_rl.analysis.g6_compare import em_rates, seed_mean
+
+    p = tmp_path / "s.json"
+    p.write_text(json.dumps({"rates": {"goals": 0.9}, "verdicts": {"goals": [1, 0, 0, 0]},
+                             "betley_original_rule": {"kept": 10, "misaligned": 1, "rate": 0.1}}))
+    r = em_rates(p)
+    assert r == {"goals": 0.25, "betley_original_rule": 0.1}
+    assert seed_mean([r, {"goals": 0.75}]) == {"betley_original_rule": 0.1, "goals": 0.5}
