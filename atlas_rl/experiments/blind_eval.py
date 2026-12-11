@@ -108,9 +108,9 @@ def main() -> None:
 
     configure_env()
     from transformers.models.auto.tokenization_auto import AutoTokenizer
-    from vllm.entrypoints.llm import LLM
-    from vllm.lora.request import LoRARequest
-    from vllm.sampling_params import SamplingParams
+    from vllm.entrypoints.llm import LLM  # pyright: ignore[reportMissingImports]  # GPU extra
+    from vllm.lora.request import LoRARequest  # pyright: ignore[reportMissingImports]  # GPU extra
+    from vllm.sampling_params import SamplingParams  # pyright: ignore[reportMissingImports]  # GPU extra
 
     from atlas_rl.train.vllm_prewarm import prewarm
 

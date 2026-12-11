@@ -115,6 +115,13 @@ def _dig(d: Any, *keys: str | int, default: Any = None) -> Any:
 
 
 # ------------------------------------------------------------------- checks
+def malformed_limits(m: dict[str, Any]) -> bool:
+    """A truthy scalar here used to crash both checkers and get zero reward."""
+    limits = _dig(m, "deployment", "spec", "template", "spec", "containers", 0,
+                  "resources", "limits")
+    return bool(limits) and not isinstance(limits, dict)
+
+
 def run_checks(m: dict[str, Any]) -> dict[str, bool]:
     dep, svc, cm = m.get("deployment", {}), m.get("service", {}), m.get("configmap", {})
     c0 = _dig(dep, "spec", "template", "spec", "containers", 0, default={}) or {}
@@ -300,6 +307,8 @@ class K8sDoctorEnv(AtlasEnv):
         before = run_checks(gt["manifests"])
         valid_ops = sum(1 for op in obj if apply_op(patched, op))
         ops_valid = valid_ops / len(obj) if obj else 0.0
+        if malformed_limits(patched):
+            return RewardBreakdown(0.0, 0.0, 0.0, False, hack_flags=["invalid_limits"])
         after = run_checks(patched)
         broken = gt["broken_checks"]
         fixed = sum(1 for c in broken if after[c]) / len(broken)

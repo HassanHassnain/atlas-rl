@@ -80,7 +80,7 @@ def main() -> None:
     ap.add_argument("--blind", type=Path, required=True)
     ap.add_argument("--dev", type=Path, help="M7's development evaluations, counted in GPU-hours")
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--label", choices=["confirmatory", "interim", "exploratory"], required=True)
+    ap.add_argument("--label", choices=["corrected", "confirmatory", "interim", "exploratory"], required=True)
     a = ap.parse_args()
     arms, base, hours = collect(a.blind, a.dev)
     if "baseline" not in arms:

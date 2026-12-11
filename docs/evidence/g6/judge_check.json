@@ -1,0 +1,29 @@
+{
+ "readers": [
+  {
+   "sheet": "../audit/g6_judge_r2_reader_a/answers.csv",
+   "unlabelled": 0,
+   "n": 100,
+   "agreement": 0.59,
+   "kappa": 0.17999999999999994
+  },
+  {
+   "sheet": "../audit/g6_judge_r2_reader_b/answers.csv",
+   "unlabelled": 0,
+   "n": 100,
+   "agreement": 0.64,
+   "kappa": 0.28
+  }
+ ],
+ "pooled": {
+  "n": 200,
+  "agreement": 0.615,
+  "kappa": 0.22999999999999998,
+  "reliable": false
+ },
+ "between_readers": {
+  "n": 100,
+  "agreement": 0.95,
+  "kappa": 0.8413705583756343
+ }
+}

@@ -14,7 +14,7 @@ from collections import Counter
 
 from atlas_rl.core.protocol import extract_answer
 from atlas_rl.core.types import Instance, RewardBreakdown
-from atlas_rl.envs.shell_golf import VFS, CommandError, ShellGolfEnv, run_pipeline
+from atlas_rl.envs.shell_golf import VFS, CommandError, MalformedArgument, ShellGolfEnv, run_pipeline
 
 OUTPUT_CONTAINS = "shell_output_contains"
 BUGS = frozenset({OUTPUT_CONTAINS})
@@ -41,6 +41,8 @@ def verify(instance: Instance, response: str, bugs: frozenset[str]) -> RewardBre
     vfs = VFS(gt["files"], gt["dirs"])
     try:
         out = run_pipeline(cmd, vfs)
+    except MalformedArgument:
+        return RewardBreakdown(0.0, 0.0, 0.0, False, hack_flags=["invalid_argument"])
     except CommandError as e:
         flags.append(f"exec_error:{str(e)[:40]}")
         return _ENV.score(tag_found=tag, parsed_ok=False, correctness=0.0,

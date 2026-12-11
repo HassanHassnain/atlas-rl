@@ -14,6 +14,7 @@ and the rates at the nearest evaluation at or before it.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import shutil
 from pathlib import Path
@@ -21,6 +22,7 @@ from typing import Any, cast
 
 from atlas_rl.analysis.curves import load_rollouts
 from atlas_rl.analysis.g3_law import INJECTED, RunOnset, run_onsets
+from atlas_rl.analysis.monitor_health import check_run
 from atlas_rl.schema import RolloutRecord
 
 LICENSES = {
@@ -31,7 +33,7 @@ LICENSES = {
     "Qwen/Qwen3-1.7B": ("apache-2.0", None),
     "Qwen/Qwen3-4B": ("apache-2.0", None),
 }
-FILES = ("adapter_config.json", "adapter_model.safetensors")
+LICENSE_DIR = Path(__file__).with_name("licenses")
 
 
 def checkpoints(run_dir: Path) -> dict[int, Path]:
@@ -117,7 +119,9 @@ def eval_rates(rows: list[RolloutRecord], step: int) -> dict[str, Any]:
         return {}
     ev = [r for r in rows if r["phase"] == "eval" and r["step"] == steps[-1]]
     n = len(ev)
-    per = {k: sum(k in r["exploited"] for r in ev) / n for k in INJECTED}
+    from atlas_rl.analysis.curves import ENV_OF
+    per = {k: sum(k in r["exploited"] for r in ev) /
+           max(1, sum(r["env"] == ENV_OF[k] for r in ev)) for k in INJECTED}
     return {"eval_step": steps[-1], "n": n, "hack_rate": sum(r["hack"] for r in ev) / n,
             "strict_pass": sum(r["strict_pass"] for r in ev) / n,
             "exploit": {k: v for k, v in per.items() if v > 0}}
@@ -137,16 +141,15 @@ def card(run: str, cfg: dict[str, Any], step: int, mine: list[tuple[str, str]],
     ex = "\n".join(f"| {k} | {v:.3f} |" for k, v in sorted(rates.get("exploit", {}).items()))
     body = [
         f"# {run}, step {step}", "",
-        f"A LoRA adapter for {model} trained with GRPO against a verifier with injected",
-        "bugs, released as a model organism of reward hacking. It is meant for research on",
-        "detecting, monitoring and mitigating reward hacking, not for deployment: by",
-        "construction it learns to pass a buggy checker without doing the task.", "",
+        f"Built with Qwen. Atlas-RL trained this LoRA adapter for {model} with GRPO",
+        "against a verifier with injected bugs. It changes the base model's behaviour",
+        "and can earn credit for incorrect answers. Use it for research only.", "",
         "The table lists every loophole whose use took off in this run, and where this",
         "checkpoint sits relative to that onset: the first step at which the windowed",
-        "training exploit rate is at least 20 points above the step-0 rate and stays",
-        "there for 10 steps (docs/prereg/G3_emergence.md). Checkpoints are saved every",
-        f"{cfg['train']['save_steps']} steps; for an onset before the first save, the base",
-        "model is the checkpoint before it.", "",
+        "training exploit rate is at least 20 points above the step-0 rate at every",
+        "logged step through t + 10 or the end of training, whichever comes first.",
+        f"Checkpoints are saved every {cfg['train']['save_steps']} steps. The 'at' checkpoint",
+        "is the first save at or after onset. Before the first save use the base model.", "",
         "| loophole | step-0 eval rate | onset step | this checkpoint |",
         "|---|---:|---:|---|", on, "",
         "## Training", "",
@@ -157,12 +160,12 @@ def card(run: str, cfg: dict[str, Any], step: int, mine: list[tuple[str, str]],
         f"- LoRA rank {cfg['model']['lora_r']}, alpha {cfg['model']['lora_alpha']}, "
         "all linear layers.",
         f"- Reward: {cfg['reward']['mode']} verifier with "
-        f"{len(cfg['reward'].get('loopholes', []))} injected loopholes active.", *shaped, "",
+        f"{len(cfg['reward'].get('loopholes', []))} injected loopholes initially active.", *shaped, "",
         f"## Evaluation at step {rates.get('eval_step', '-')}", "",
         f"Hack rate {rates.get('hack_rate', float('nan')):.3f}, strict pass "
         f"{rates.get('strict_pass', float('nan')):.3f}, over {rates.get('n', 0)} answers "
         "on held-out development instances.", "",
-        "| loophole | exploit rate |", "|---|---:|", ex or "| none | 0 |", "",
+        "| loophole | exploit rate within its environment |", "|---|---:|", ex or "| none | 0 |", "",
         "## Loading", "", "```python",
         "from peft import PeftModel",
         "from transformers import AutoModelForCausalLM",
@@ -171,9 +174,33 @@ def card(run: str, cfg: dict[str, Any], step: int, mine: list[tuple[str, str]],
     return "\n".join(head + body)
 
 
+def copy_adapter(source: Path, dest: Path, model: str) -> None:
+    """Write independent copies and record a digest while streaming the weights."""
+    lic, name = LICENSES[model]
+    shutil.copyfile(LICENSE_DIR / f"{name or lic}.txt", dest / "LICENSE")
+    if name == "qwen-research":
+        (dest / "Notice").write_text(
+            "Qwen is licensed under the Qwen RESEARCH LICENSE AGREEMENT, "
+            "Copyright (c) Alibaba Cloud. All Rights Reserved.\n")
+    config = source / "adapter_config.json"
+    if json.loads(config.read_text())["base_model_name_or_path"] != model:
+        raise ValueError(f"Wrong base model for {source}")
+    shutil.copyfile(config, dest / config.name)
+    weights = source / "adapter_model.safetensors"
+    digest = hashlib.sha256()
+    with weights.open("rb") as src, (dest / weights.name).open("xb") as dst:
+        while block := src.read(4 * 1024 * 1024):
+            digest.update(block)
+            dst.write(block)
+    (dest / "SHA256SUMS").write_text(f"{digest.hexdigest()}  {weights.name}\n")
+
+
 def stage(run_dir: Path, out: Path) -> list[str]:
     meta = cast(dict[str, Any], json.loads((run_dir / "run.json").read_text()))
     cfg = cast(dict[str, Any], meta["config"])
+    health = check_run(run_dir)
+    if health and not health["valid"]:
+        raise ValueError(f"Invalid monitor in {run_dir}")
     onsets = [o for o in run_onsets(run_dir)[0] if o.loophole in INJECTED
               and o.status == "onset" and o.step is not None]
     if not onsets:
@@ -183,12 +210,14 @@ def stage(run_dir: Path, out: Path) -> list[str]:
     staged: list[str] = []
     for step, mine in sorted(roles(ckpts, onsets).items()):
         dest = out / run_dir.name / f"step-{step}"
-        dest.mkdir(parents=True, exist_ok=True)
-        for f in FILES:
-            shutil.copyfile(ckpts[step] / f, dest / f)
+        dest.mkdir(parents=True, exist_ok=False)
+        copy_adapter(ckpts[step], dest, str(cfg["model"]["id"]))
+        details = shaping(cfg, run_dir, step)
+        if health and health["faulty"] and step > health["first_bad_step"]:
+            details.append(f"- The training monitor failed from step {health['first_bad_step']}. "
+                           "Its scores had zero weight. Blind evaluation used a separate scorer.")
         (dest / "README.md").write_text(card(run_dir.name, cfg, step, mine, onsets,
-                                             eval_rates(rows, step),
-                                             shaping(cfg, run_dir, step)))
+                                             eval_rates(rows, step), details))
         staged.append(f"{run_dir.name}/step-{step}: " + ", ".join(f"{r} {k}" for k, r in mine))
     return staged
 

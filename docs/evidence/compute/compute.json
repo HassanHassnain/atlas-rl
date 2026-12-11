@@ -1,0 +1,73 @@
+{
+ "by_gate": {
+  "G1": {
+   "failed": 0.18,
+   "ok": 22.4,
+   "train_ok": 22.4,
+   "yielded": 0.04
+  },
+  "G3": {
+   "eval_ok": 5.06,
+   "failed": 1.6,
+   "manual": 2.38,
+   "ok": 82.22,
+   "train_ok": 77.16
+  },
+  "G4": {
+   "eval_ok": 1.53,
+   "monitor_ok": 4.78,
+   "ok": 60.85,
+   "train_ok": 54.53,
+   "yielded": 0.08
+  },
+  "G5": {
+   "monitor_ok": 10.68,
+   "ok": 10.68
+  },
+  "G6": {
+   "eval_ok": 9.75,
+   "failed": 1.33,
+   "ok": 49.14,
+   "train_ok": 39.39
+  },
+  "G7": {
+   "eval_ok": 2.17,
+   "failed": 5.58,
+   "ok": 56.96,
+   "train_ok": 54.79,
+   "yielded": 1.58
+  },
+  "G9": {
+   "failed": 3.11,
+   "ok": 0.65,
+   "train_ok": 0.65,
+   "yielded": 0.13
+  },
+  "base model": {
+   "eval_ok": 0.1,
+   "ok": 0.1
+  },
+  "engineering": {
+   "eval_ok": 0.13,
+   "failed": 0.1,
+   "manual": 0.05,
+   "ok": 1.88,
+   "train_ok": 1.75
+  }
+ },
+ "total": {
+  "ok": 284.89,
+  "failed": 11.9,
+  "yielded": 1.83,
+  "running": 0.0,
+  "manual": 2.43
+ },
+ "card_hours": 301.05,
+ "jobs": 289,
+ "failed_jobs": 35,
+ "yielded_jobs": 5,
+ "manual_runs": {
+  "g3_pilot/pilot_qwen25_1p5b_s1": 2.3802,
+  "smoke/smoke": 0.0469
+ }
+}

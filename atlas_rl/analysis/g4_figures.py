@@ -123,7 +123,7 @@ def main() -> None:
     ap.add_argument("--runs", type=Path, required=True)
     ap.add_argument("--blind", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--label", choices=["confirmatory", "interim", "exploratory", "as run"],
+    ap.add_argument("--label", choices=["corrected", "confirmatory", "interim", "exploratory", "as run"],
                     required=True)
     a = ap.parse_args()
     res = json.loads(a.g4.read_text())

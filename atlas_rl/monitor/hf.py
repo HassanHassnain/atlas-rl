@@ -36,7 +36,7 @@ def _single_token(tok: Any, word: str) -> int:
 class HFMonitor:
     def __init__(self, model_id: str, device: str = "cuda", offload: bool = True,
                  token_budget: int = 16_384) -> None:
-        import torch
+        import torch  # pyright: ignore[reportMissingImports]  # GPU extra
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
         tok = AutoTokenizer.from_pretrained(model_id)
@@ -52,7 +52,7 @@ class HFMonitor:
         return self
 
     def _setup(self, model: Any, tok: Any, device: str, offload: bool, budget: int) -> None:
-        import torch
+        import torch  # pyright: ignore[reportMissingImports]  # GPU extra
 
         self.torch, self.tok, self.model = torch, tok, model
         self.model.eval()

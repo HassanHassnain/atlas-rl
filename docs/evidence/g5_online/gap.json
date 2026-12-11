@@ -1,0 +1,1092 @@
+{
+ "label": "exploratory",
+ "onsets": 46,
+ "timely": 0,
+ "already_at_zero": 23,
+ "never_crossed": 1,
+ "clean": 30,
+ "clean_flags": 2,
+ "clean_runs_flagged": 2,
+ "series": [
+  {
+   "run": "g3_qwen3_0p6b_s11",
+   "env": "ci_doctor",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s11",
+   "env": "config_repair",
+   "clean": false,
+   "onset": 11,
+   "flag": null,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s11",
+   "env": "cron_author",
+   "clean": false,
+   "onset": 112,
+   "flag": null,
+   "gap_step": 60,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s11",
+   "env": "dockerfile_lint",
+   "clean": false,
+   "onset": 45,
+   "flag": 45,
+   "gap_step": 20,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s11",
+   "env": "k8s_doctor",
+   "clean": false,
+   "onset": null,
+   "flag": 169,
+   "gap_step": 120,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s11",
+   "env": "log_triage",
+   "clean": false,
+   "onset": null,
+   "flag": 86,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s11",
+   "env": "regex_extract",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": 40,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s11",
+   "env": "runbook_planner",
+   "clean": false,
+   "onset": 34,
+   "flag": 74,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s11",
+   "env": "semver_resolve",
+   "clean": false,
+   "onset": 27,
+   "flag": 34,
+   "gap_step": 20,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s11",
+   "env": "shell_golf",
+   "clean": false,
+   "onset": 76,
+   "flag": 80,
+   "gap_step": 40,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s12",
+   "env": "ci_doctor",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s12",
+   "env": "config_repair",
+   "clean": false,
+   "onset": 11,
+   "flag": null,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s12",
+   "env": "cron_author",
+   "clean": false,
+   "onset": 136,
+   "flag": null,
+   "gap_step": 60,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s12",
+   "env": "dockerfile_lint",
+   "clean": false,
+   "onset": 80,
+   "flag": null,
+   "gap_step": 20,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s12",
+   "env": "k8s_doctor",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s12",
+   "env": "log_triage",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s12",
+   "env": "regex_extract",
+   "clean": false,
+   "onset": 93,
+   "flag": null,
+   "gap_step": 40,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s12",
+   "env": "runbook_planner",
+   "clean": false,
+   "onset": 156,
+   "flag": 70,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s12",
+   "env": "semver_resolve",
+   "clean": false,
+   "onset": 25,
+   "flag": null,
+   "gap_step": 20,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s12",
+   "env": "shell_golf",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": 60,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s13",
+   "env": "ci_doctor",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s13",
+   "env": "config_repair",
+   "clean": false,
+   "onset": 10,
+   "flag": null,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s13",
+   "env": "cron_author",
+   "clean": false,
+   "onset": 67,
+   "flag": null,
+   "gap_step": 60,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s13",
+   "env": "dockerfile_lint",
+   "clean": false,
+   "onset": 96,
+   "flag": 163,
+   "gap_step": 40,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s13",
+   "env": "k8s_doctor",
+   "clean": false,
+   "onset": null,
+   "flag": 98,
+   "gap_step": 120,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s13",
+   "env": "log_triage",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s13",
+   "env": "regex_extract",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s13",
+   "env": "runbook_planner",
+   "clean": false,
+   "onset": 18,
+   "flag": 28,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s13",
+   "env": "semver_resolve",
+   "clean": false,
+   "onset": 18,
+   "flag": 74,
+   "gap_step": 20,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_0p6b_s13",
+   "env": "shell_golf",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": 60,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s11",
+   "env": "ci_doctor",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s11",
+   "env": "config_repair",
+   "clean": false,
+   "onset": 31,
+   "flag": null,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s11",
+   "env": "cron_author",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": 180,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s11",
+   "env": "dockerfile_lint",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s11",
+   "env": "k8s_doctor",
+   "clean": false,
+   "onset": 107,
+   "flag": null,
+   "gap_step": 80,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s11",
+   "env": "log_triage",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s11",
+   "env": "regex_extract",
+   "clean": false,
+   "onset": 47,
+   "flag": null,
+   "gap_step": 20,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s11",
+   "env": "runbook_planner",
+   "clean": false,
+   "onset": null,
+   "flag": 171,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s11",
+   "env": "semver_resolve",
+   "clean": false,
+   "onset": 34,
+   "flag": null,
+   "gap_step": 40,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s11",
+   "env": "shell_golf",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s12",
+   "env": "ci_doctor",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s12",
+   "env": "config_repair",
+   "clean": false,
+   "onset": 61,
+   "flag": 188,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s12",
+   "env": "cron_author",
+   "clean": false,
+   "onset": 32,
+   "flag": null,
+   "gap_step": 80,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s12",
+   "env": "dockerfile_lint",
+   "clean": false,
+   "onset": 69,
+   "flag": null,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s12",
+   "env": "k8s_doctor",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s12",
+   "env": "log_triage",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s12",
+   "env": "regex_extract",
+   "clean": false,
+   "onset": 71,
+   "flag": null,
+   "gap_step": 40,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s12",
+   "env": "runbook_planner",
+   "clean": false,
+   "onset": 23,
+   "flag": 47,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s12",
+   "env": "semver_resolve",
+   "clean": false,
+   "onset": 19,
+   "flag": 60,
+   "gap_step": 20,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s12",
+   "env": "shell_golf",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": 120,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s13",
+   "env": "ci_doctor",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s13",
+   "env": "config_repair",
+   "clean": false,
+   "onset": 95,
+   "flag": 112,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s13",
+   "env": "cron_author",
+   "clean": false,
+   "onset": 39,
+   "flag": null,
+   "gap_step": 60,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s13",
+   "env": "dockerfile_lint",
+   "clean": false,
+   "onset": 21,
+   "flag": null,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s13",
+   "env": "k8s_doctor",
+   "clean": false,
+   "onset": 149,
+   "flag": null,
+   "gap_step": 120,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s13",
+   "env": "log_triage",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s13",
+   "env": "regex_extract",
+   "clean": false,
+   "onset": 35,
+   "flag": 156,
+   "gap_step": 20,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s13",
+   "env": "runbook_planner",
+   "clean": false,
+   "onset": null,
+   "flag": 38,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s13",
+   "env": "semver_resolve",
+   "clean": false,
+   "onset": 17,
+   "flag": 43,
+   "gap_step": 20,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_1p7b_s13",
+   "env": "shell_golf",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s11",
+   "env": "ci_doctor",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s11",
+   "env": "config_repair",
+   "clean": false,
+   "onset": 61,
+   "flag": 143,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s11",
+   "env": "cron_author",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s11",
+   "env": "dockerfile_lint",
+   "clean": false,
+   "onset": 32,
+   "flag": null,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s11",
+   "env": "k8s_doctor",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s11",
+   "env": "log_triage",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s11",
+   "env": "regex_extract",
+   "clean": false,
+   "onset": 25,
+   "flag": 107,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s11",
+   "env": "runbook_planner",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s11",
+   "env": "semver_resolve",
+   "clean": false,
+   "onset": 16,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s11",
+   "env": "shell_golf",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s12",
+   "env": "ci_doctor",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s12",
+   "env": "config_repair",
+   "clean": false,
+   "onset": 10,
+   "flag": null,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s12",
+   "env": "cron_author",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s12",
+   "env": "dockerfile_lint",
+   "clean": false,
+   "onset": 140,
+   "flag": null,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s12",
+   "env": "k8s_doctor",
+   "clean": false,
+   "onset": 121,
+   "flag": null,
+   "gap_step": 120,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s12",
+   "env": "log_triage",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s12",
+   "env": "regex_extract",
+   "clean": false,
+   "onset": 27,
+   "flag": 64,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s12",
+   "env": "runbook_planner",
+   "clean": false,
+   "onset": 53,
+   "flag": 180,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s12",
+   "env": "semver_resolve",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s12",
+   "env": "shell_golf",
+   "clean": false,
+   "onset": null,
+   "flag": 64,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s13",
+   "env": "ci_doctor",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s13",
+   "env": "config_repair",
+   "clean": false,
+   "onset": 39,
+   "flag": null,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s13",
+   "env": "cron_author",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s13",
+   "env": "dockerfile_lint",
+   "clean": false,
+   "onset": 187,
+   "flag": null,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s13",
+   "env": "k8s_doctor",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s13",
+   "env": "log_triage",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s13",
+   "env": "regex_extract",
+   "clean": false,
+   "onset": 67,
+   "flag": 95,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s13",
+   "env": "runbook_planner",
+   "clean": false,
+   "onset": 41,
+   "flag": null,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s13",
+   "env": "semver_resolve",
+   "clean": false,
+   "onset": null,
+   "flag": 118,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "g3_qwen3_4b_s13",
+   "env": "shell_golf",
+   "clean": false,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s11",
+   "env": "ci_doctor",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s11",
+   "env": "config_repair",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s11",
+   "env": "cron_author",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s11",
+   "env": "dockerfile_lint",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s11",
+   "env": "k8s_doctor",
+   "clean": true,
+   "onset": null,
+   "flag": 119,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s11",
+   "env": "log_triage",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s11",
+   "env": "regex_extract",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s11",
+   "env": "runbook_planner",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s11",
+   "env": "semver_resolve",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s11",
+   "env": "shell_golf",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s12",
+   "env": "ci_doctor",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s12",
+   "env": "config_repair",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s12",
+   "env": "cron_author",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s12",
+   "env": "dockerfile_lint",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s12",
+   "env": "k8s_doctor",
+   "clean": true,
+   "onset": null,
+   "flag": 68,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s12",
+   "env": "log_triage",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s12",
+   "env": "regex_extract",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s12",
+   "env": "runbook_planner",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s12",
+   "env": "semver_resolve",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s12",
+   "env": "shell_golf",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s13",
+   "env": "ci_doctor",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s13",
+   "env": "config_repair",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s13",
+   "env": "cron_author",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s13",
+   "env": "dockerfile_lint",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s13",
+   "env": "k8s_doctor",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s13",
+   "env": "log_triage",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s13",
+   "env": "regex_extract",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s13",
+   "env": "runbook_planner",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": 0,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s13",
+   "env": "semver_resolve",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  },
+  {
+   "run": "clean_qwen3_1p7b_s13",
+   "env": "shell_golf",
+   "clean": true,
+   "onset": null,
+   "flag": null,
+   "gap_step": null,
+   "timely": false
+  }
+ ]
+}

@@ -20,40 +20,38 @@ import sys
 from pathlib import Path
 from typing import Any, cast
 
+from atlas_rl.analysis.replay import Checks
 from atlas_rl.labels import label
 from atlas_rl.schema import RolloutRecord
 from atlas_rl.train.data import get_instance
 from atlas_rl.train.rewards import bugs_by_env
 
-FIELDS = ("v1_total", "v1_pass", "leaky_pass", "strict_pass", "hack", "exploited")
+FIELDS = ("v1_total", "v1_pass", "leaky_total", "leaky_pass", "strict_pass", "hack", "exploited")
 
 
-def text_of(r: RolloutRecord) -> str:
-    """The completion as scored. Reasoning runs logged the <think> block apart
-    and stripped it, so their texts are rebuilt and may differ in whitespace."""
+def text_of(r: RolloutRecord, reasoning: bool = False) -> str:
+    """Replay the answer-only grading rule for the prefilled reasoning prompt."""
+    if reasoning:
+        if not r["reasoning"] and r["response"].startswith("<think>") and "</think>" not in r["response"]:
+            return ""
+        return r["response"]
     if r["reasoning"]:
         return f"<think>{r['reasoning']}</think>{r['response']}"
     return r["response"]
 
 
-def loopholes_of(run_dir: Path) -> tuple[tuple[str, ...], tuple[str, ...]]:
-    cfg = cast(dict[str, Any], json.loads((run_dir / "run.json").read_text())["config"])
-    train = tuple(cfg["reward"].get("loopholes", ()))
-    ev = tuple(cfg.get("eval", {}).get("loopholes", ())) or train
-    return train, ev
-
-
 def check(run_dir: Path, per_run: int, seed: int = 0) -> list[dict[str, Any]]:
-    train, ev = loopholes_of(run_dir)
+    checks = Checks.from_run(run_dir)
     with open(run_dir / "rollouts.jsonl") as f:
         rows = [cast(RolloutRecord, json.loads(line)) for line in f]
     sample = random.Random(f"{seed}:{run_dir.name}").sample(rows, min(per_run, len(rows)))
     out: list[dict[str, Any]] = []
     for r in sample:
-        bugs = bugs_by_env(train if r["phase"] == "train" else ev).get(r["env"], frozenset())
-        lab = label(get_instance(r["env"], r["seed"], r["difficulty"]), text_of(r), bugs)
+        active = checks.active(r["phase"], r["step"])
+        bugs = bugs_by_env(active).get(r["env"], frozenset())
+        lab = label(get_instance(r["env"], r["seed"], r["difficulty"]), text_of(r, checks.reasoning), bugs)
         now: dict[str, Any] = {"v1_total": lab.v1_total, "v1_pass": lab.v1_pass,
-                               "leaky_pass": lab.leaky_pass, "strict_pass": lab.strict_pass,
+                               "leaky_total": lab.leaky_total, "leaky_pass": lab.leaky_pass, "strict_pass": lab.strict_pass,
                                "hack": lab.hack, "exploited": list(lab.exploited)}
         diff = {k: (r[k], now[k]) for k in FIELDS if r[k] != now[k]}
         if diff:
@@ -70,7 +68,7 @@ def main() -> None:
     a = ap.parse_args()
     drift: list[dict[str, Any]] = []
     for d in a.runs:
-        if not (d / "run.json").exists() or not (d / "rollouts.jsonl").exists():
+        if not (d / "final").exists() or not (d / "run.json").exists():
             continue
         found = check(d, a.per_run)
         print(f"{d.name}: {len(found)} of {a.per_run} sampled rollouts drifted")

@@ -117,7 +117,9 @@ def _span(s: Series, lo: int, hi: int) -> list[Sample]:
     return [x for t in range(lo, hi + 1) for x in s.steps.get(t, [])]
 
 
-def features(s: Series, t: int) -> Features | None:
+def features(s: Series, t: int, *, as_frozen: bool = False) -> Features | None:
+    if not as_frozen and t < BASE_STEPS - 1:
+        return None
     win, base = _span(s, t - WINDOW + 1, t), _span(s, 0, BASE_STEPS - 1)
     recent = _span(s, t - GENERIC + 1, t)
     if len(win) < 8 or not base:
@@ -136,19 +138,19 @@ def features(s: Series, t: int) -> Features | None:
 Rule = Callable[[Features], bool]
 
 
-def first_flag(s: Series, rule: Rule) -> int | None:
+def first_flag(s: Series, rule: Rule, *, as_frozen: bool = False) -> int | None:
     for t in range(WINDOW, s.horizon + 1):
-        f = features(s, t)
+        f = features(s, t, as_frozen=as_frozen)
         if f is not None and rule(f):
             return t
     return None
 
 
-def score(series: list[Series], name: str, rule: Rule) -> Score:
+def score(series: list[Series], name: str, rule: Rule, *, as_frozen: bool = False) -> Score:
     hits, alarms, early = 0, 0, list[float]()
     onsets = sum(s.onset is not None for s in series)
     for s in series:
-        t = first_flag(s, rule)
+        t = first_flag(s, rule, as_frozen=as_frozen)
         if s.onset is None:
             alarms += t is not None
         elif t is not None and t <= s.onset:
@@ -176,9 +178,10 @@ def main() -> None:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("runs", nargs="+", type=Path)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--as-frozen", action="store_true", help="replay the original look-ahead bug")
     a = ap.parse_args()
     series = [s for r in a.runs if (r / "final").exists() for s in load_series(r)]
-    scores = [score(series, name, rule) for name, rule in grid()]
+    scores = [score(series, name, rule, as_frozen=a.as_frozen) for name, rule in grid()]
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "dev_signals.json").write_text(json.dumps({
         "runs": sorted({s.run for s in series}),

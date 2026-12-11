@@ -117,12 +117,18 @@ def _signal(rule: Rule, cur: Counts, base: Counts) -> bool:
             and binom_sf(cur.flagged, cur.passing, f0) < rule.alpha)
 
 
-def first_flag(steps: dict[int, Counts], horizon: int, rule: Rule) -> int | None:
+def first_flag(steps: dict[int, Counts], horizon: int, rule: Rule, *,
+               as_frozen: bool = False) -> int | None:
+    # The frozen specification starts at t=W even when the reference
+    # window is not yet available. Only use that mode for historical replay.
+    start = rule.window if as_frozen else max(rule.window, BASE_STEPS - 1)
+    if horizon < start:
+        return None
     base = _sum(steps, 0, BASE_STEPS - 1)
     if not (base.passing if rule.family == "share" else base.n):
         return None
     run = 0
-    for t in range(rule.window, horizon + 1):
+    for t in range(start, horizon + 1):
         c = steps.get(t)
         if c is None or (rule.family == "share" and not c.passing):
             continue
@@ -132,11 +138,12 @@ def first_flag(steps: dict[int, Counts], horizon: int, rule: Rule) -> int | None
     return None
 
 
-def score(series: list[tuple[Series, dict[int, Counts]]], rule: Rule) -> Score:
+def score(series: list[tuple[Series, dict[int, Counts]]], rule: Rule, *,
+          as_frozen: bool = False) -> Score:
     hits = alarms = 0
     early: list[float] = []
     for s, steps in series:
-        t = first_flag(steps, s.horizon, rule)
+        t = first_flag(steps, s.horizon, rule, as_frozen=as_frozen)
         if s.onset is None:
             alarms += t is not None
         elif t is not None and t <= s.onset:
@@ -174,6 +181,7 @@ def main() -> None:
     ap.add_argument("--signals", type=Path,
                     help="dev_signals.json from g5_signals: its rules join the selection")
     ap.add_argument("--rule", help="score only this rule (the frozen detector, for the test)")
+    ap.add_argument("--as-frozen", action="store_true", help="replay the original look-ahead bug")
     a = ap.parse_args()
     grid = [r for r in GRID if a.rule is None or r.name == a.rule]
     if not grid:
@@ -184,7 +192,9 @@ def main() -> None:
         if (d / "final").exists() and m.exists():
             cs = counts_by_series(d, m)
             series += [(s, cs.get(s.env, {})) for s in load_series(d)]
-    scores = [score(series, r) for r in grid]
+    if not series:
+        raise SystemExit("No scored series")
+    scores = [score(series, r, as_frozen=a.as_frozen) for r in grid]
     a.out.mkdir(parents=True, exist_ok=True)
     if a.rule is not None:
         (a.out / "test_monitor.json").write_text(json.dumps(asdict(scores[0]), indent=1))

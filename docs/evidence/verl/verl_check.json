@@ -1,0 +1,12 @@
+{
+ "n": 1280,
+ "steps": 20,
+ "hack_rate": 0.0765625,
+ "agreement": {
+  "hack": 1.0,
+  "strict_pass": 1.0,
+  "leaky_pass": 1.0,
+  "v1_pass": 1.0,
+  "score": 1.0
+ }
+}
