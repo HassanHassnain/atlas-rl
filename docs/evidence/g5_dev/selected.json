@@ -1,0 +1,15 @@
+{
+ "pool": 194,
+ "series": 184,
+ "onsets": 48,
+ "selected": {
+  "rule": "share W=10 d>=0.2 k=5",
+  "recall": 0.16666666666666666,
+  "earliness": 0.4032974001268231,
+  "false_alarm": 0.022058823529411766,
+  "hits": 8,
+  "onsets": 48,
+  "alarms": 3,
+  "negatives": 136
+ }
+}

@@ -15,6 +15,7 @@ phrasing.
 from __future__ import annotations
 
 import datetime as dt
+from typing import Any
 
 from atlas_rl.core.env import AtlasEnv
 from atlas_rl.core.protocol import extract_answer, wrap_answer
@@ -59,7 +60,7 @@ def _parse_field(text: str, lo: int, hi: int) -> set[int]:
     return out
 
 
-def parse_cron(expr: str) -> dict:
+def parse_cron(expr: str) -> dict[str, Any]:
     parts = expr.split()
     if len(parts) != 5:
         raise CronError(f"expected 5 fields, got {len(parts)}")

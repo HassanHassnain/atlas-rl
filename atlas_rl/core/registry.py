@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from typing import TypeVar
+
 from atlas_rl.core.env import AtlasEnv
 
 REGISTRY: dict[str, AtlasEnv] = {}
+E = TypeVar("E", bound=AtlasEnv)
 
 
-def register(env_cls: type[AtlasEnv]) -> type[AtlasEnv]:
+def register(env_cls: type[E]) -> type[E]:
     env = env_cls()
     if env.env_id in REGISTRY:
         raise ValueError(f"duplicate env_id: {env.env_id}")

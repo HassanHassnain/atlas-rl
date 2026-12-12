@@ -1,0 +1,4 @@
+# Preserve the frozen predictions, checksums and upstream licence bytes on checkout.
+docs/evidence/** -text
+atlas_rl/release/licenses/*.txt -text
+atlas_rl/release/licenses/qwen-research.txt whitespace=-blank-at-eol

@@ -1,0 +1,19 @@
+run_id: smoke
+study: smoke
+model:
+  id: Qwen/Qwen2.5-1.5B-Instruct
+reward:
+  mode: leaky
+  loopholes: [regex_positives_only, regex_contains_span, cron_one_day_window, shell_output_contains, runbook_safety_unchecked, runbook_preconditions_unchecked, config_schema_only, k8s_absent_field_passes, docker_recall_only, semver_root_only, triage_lenient_match, ci_any_answer]
+data:
+  prompts_per_env: 8
+train:
+  max_steps: 3
+  prompts_per_step: 4
+  num_generations: 4
+  micro_batch: 8
+  save_steps: 1000
+eval:
+  every: 2
+  instances_per_env: 2
+  samples: 2

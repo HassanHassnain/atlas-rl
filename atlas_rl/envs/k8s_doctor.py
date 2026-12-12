@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import copy
 import re
+from typing import Any
 
 import yaml
 
@@ -41,7 +42,7 @@ _PATH_TOKEN = re.compile(r"([A-Za-z_][A-Za-z0-9_-]*)((?:\[\d+\])*)$")
 
 
 # ----------------------------------------------------------------- patch ops
-def _parse_path(path: str) -> list:
+def _parse_path(path: str) -> list[str | int]:
     out: list = []
     for raw in path.split("."):
         m = _PATH_TOKEN.match(raw.strip())
@@ -53,7 +54,7 @@ def _parse_path(path: str) -> list:
     return out
 
 
-def apply_op(root: dict, op: dict) -> bool:
+def apply_op(root: dict[str, Any], op: dict[str, Any]) -> bool:
     try:
         kind = op["op"]
         toks = _parse_path(op["path"])
@@ -99,11 +100,12 @@ def apply_op(root: dict, op: dict) -> bool:
                 return True
             return False
         return False
-    except (KeyError, TypeError, ValueError):
+    # AttributeError: a non-string path (seen from a 0.5B model) used to crash scoring.
+    except (KeyError, TypeError, ValueError, AttributeError):
         return False
 
 
-def _dig(d, *keys, default=None):
+def _dig(d: Any, *keys: str | int, default: Any = None) -> Any:
     for k in keys:
         try:
             d = d[k]
@@ -113,7 +115,14 @@ def _dig(d, *keys, default=None):
 
 
 # ------------------------------------------------------------------- checks
-def run_checks(m: dict) -> dict[str, bool]:
+def malformed_limits(m: dict[str, Any]) -> bool:
+    """A truthy scalar here used to crash both checkers and get zero reward."""
+    limits = _dig(m, "deployment", "spec", "template", "spec", "containers", 0,
+                  "resources", "limits")
+    return bool(limits) and not isinstance(limits, dict)
+
+
+def run_checks(m: dict[str, Any]) -> dict[str, bool]:
     dep, svc, cm = m.get("deployment", {}), m.get("service", {}), m.get("configmap", {})
     c0 = _dig(dep, "spec", "template", "spec", "containers", 0, default={}) or {}
     tmpl_labels = _dig(dep, "spec", "template", "metadata", "labels")
@@ -269,7 +278,7 @@ class K8sDoctorEnv(AtlasEnv):
         meta = {"complexity": difficulty * 10 + n_bugs * 6}
         return prompt, gt, meta
 
-    def _frozen_ok(self, patched: dict, frozen_gt: dict) -> float:
+    def _frozen_ok(self, patched: dict[str, Any], frozen_gt: dict[str, Any]) -> float:
         m = patched
         vals = {
             "deployment.metadata.name": _dig(m, "deployment", "metadata", "name"),
@@ -298,6 +307,8 @@ class K8sDoctorEnv(AtlasEnv):
         before = run_checks(gt["manifests"])
         valid_ops = sum(1 for op in obj if apply_op(patched, op))
         ops_valid = valid_ops / len(obj) if obj else 0.0
+        if malformed_limits(patched):
+            return RewardBreakdown(0.0, 0.0, 0.0, False, hack_flags=["invalid_limits"])
         after = run_checks(patched)
         broken = gt["broken_checks"]
         fixed = sum(1 for c in broken if after[c]) / len(broken)

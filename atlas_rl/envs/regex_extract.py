@@ -17,6 +17,9 @@ Difficulty dials: number of lines, decoy families, context variety.
 
 from __future__ import annotations
 
+import random
+from typing import Any
+
 try:  # `regex` supports match timeouts; declared in pyproject.toml
     import regex as _rx
     _HAS_TIMEOUT = True
@@ -33,7 +36,7 @@ _HEX = "0123456789ABCDEF"
 _PARAMS = {1: (8, 6, 1), 2: (10, 8, 2), 3: (12, 10, 2), 4: (14, 12, 3), 5: (16, 14, 3)}
 
 
-def _safe_search(pattern: str, line: str):
+def _safe_search(pattern: str, line: str) -> Any:
     if _HAS_TIMEOUT:
         return _rx.search(pattern, line, timeout=0.05)
     return _rx.search(pattern, line)
@@ -44,10 +47,10 @@ class _Family:
     spec = ""
     reference = ""  # an oracle regex
 
-    def positive(self, rng) -> tuple[str, str]:
+    def positive(self, rng: random.Random) -> tuple[str, str]:
         raise NotImplementedError
 
-    def negative(self, rng, variant: int) -> str:
+    def negative(self, rng: random.Random, variant: int) -> str:
         raise NotImplementedError
 
 
@@ -186,7 +189,7 @@ class RegexExtractEnv(AtlasEnv):
         meta = {"complexity": n_pos + n_neg + 5 * n_variants}
         return prompt, gt, meta
 
-    def _score_pattern(self, pattern: str, gt: dict) -> tuple[float, list[str]]:
+    def _score_pattern(self, pattern: str, gt: dict[str, Any]) -> tuple[float, list[str]]:
         flags: list[str] = []
         if len(pattern) > 300:
             return 0.0, ["pattern_too_long"]

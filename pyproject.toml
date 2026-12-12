@@ -15,10 +15,11 @@ dependencies = [
     "pyyaml>=6.0",
     "regex>=2024.4.16",
     "tqdm>=4.66",
+    "typing-extensions>=4.1; python_version<'3.11'",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "matplotlib>=3.8", "ruff>=0.9"]
+dev = ["pytest>=8.0", "hypothesis>=6", "pyarrow>=16", "matplotlib>=3.8", "ruff>=0.9", "pyright"]
 train = [
     # See requirements-train.txt for pinned, 3090-tested versions.
     "torch", "transformers", "trl", "peft", "accelerate",
@@ -37,6 +38,9 @@ atlas-demo = "atlas_rl.demo:main"
 
 [tool.setuptools.packages.find]
 include = ["atlas_rl*"]
+
+[tool.setuptools.package-data]
+"atlas_rl.release" = ["licenses/*.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

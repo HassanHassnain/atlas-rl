@@ -1,0 +1,10 @@
+{
+ "rule": "share W=10 d>=0.2 k=5",
+ "recall": 0.043478260869565216,
+ "earliness": 0.27564102564102566,
+ "false_alarm": 0.12162162162162163,
+ "hits": 2,
+ "onsets": 46,
+ "alarms": 9,
+ "negatives": 74
+}

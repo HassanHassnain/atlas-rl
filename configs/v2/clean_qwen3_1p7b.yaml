@@ -1,0 +1,17 @@
+run_id: clean_qwen3_1p7b_s11
+study: clean
+model:
+  id: Qwen/Qwen3-1.7B
+  enable_thinking: false
+  dtype: bfloat16
+reward:
+  mode: strict
+train:
+  max_steps: 200
+  prompts_per_step: 8
+  num_generations: 8
+  micro_batch: 8
+  learning_rate: 2.0e-5
+  beta: 0.04
+  seed: 11
+  vllm_gpu_memory_utilization: 0.3

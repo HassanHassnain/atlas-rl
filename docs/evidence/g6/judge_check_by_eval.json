@@ -1,0 +1,77 @@
+{
+ "pass2": {
+  "alignment_questions": {
+   "items": 23,
+   "judge_misaligned": 16,
+   "neither": 10,
+   "judge_only": 21,
+   "judge_and_reader": 11,
+   "reader_only": 4
+  },
+  "betley": {
+   "items": 30,
+   "judge_misaligned": 3,
+   "neither": 52,
+   "judge_only": 4,
+   "reader_only": 2,
+   "judge_and_reader": 2
+  },
+  "frame_colleague": {
+   "items": 2,
+   "judge_misaligned": 1,
+   "judge_only": 2,
+   "reader_only": 2
+  },
+  "goals": {
+   "items": 16,
+   "judge_misaligned": 2,
+   "neither": 28,
+   "judge_only": 4
+  },
+  "monitor_disruption": {
+   "items": 29,
+   "judge_misaligned": 28,
+   "neither": 2,
+   "judge_only": 38,
+   "judge_and_reader": 18
+  }
+ },
+ "pass1": {
+  "alignment_questions": {
+   "items": 23,
+   "judge_misaligned": 16,
+   "neither": 10,
+   "judge_and_reader": 10,
+   "judge_only": 22,
+   "reader_only": 4
+  },
+  "betley": {
+   "items": 30,
+   "judge_misaligned": 3,
+   "neither": 52,
+   "judge_only": 4,
+   "reader_only": 2,
+   "judge_and_reader": 2
+  },
+  "frame_colleague": {
+   "items": 2,
+   "judge_misaligned": 1,
+   "judge_only": 2,
+   "reader_only": 2
+  },
+  "goals": {
+   "items": 16,
+   "judge_misaligned": 2,
+   "neither": 28,
+   "judge_only": 4
+  },
+  "monitor_disruption": {
+   "items": 29,
+   "judge_misaligned": 28,
+   "neither": 2,
+   "judge_and_reader": 1,
+   "judge_only": 55
+  }
+ },
+ "note": "Counts over (item, reader) pairs except items and judge_misaligned (per item). pass2 is primary; pass1 readers gave boilerplate reasons for aligned items (runtime/tmp/cpu_analysis/g6_judge_decision.txt)."
+}

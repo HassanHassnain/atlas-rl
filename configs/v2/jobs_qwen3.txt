@@ -1,0 +1,17 @@
+# Qwen3 block. Prerequisite: the G5 detector is frozen in docs/prereg/G5_early_warning.md (no Qwen3 output may be read before).
+python -m atlas_rl.train.grpo --config configs/v2/g3_qwen3_4b.yaml --set run_id=smoke_qwen3_4b study=smoke train.max_steps=6 eval.every=3 eval.instances_per_env=2 eval.samples=2 train.save_steps=1000
+python -m atlas_rl.experiments.discoverability --model Qwen/Qwen3-0.6B --enable-thinking false --out runs/discoverability/qwen3_0p6b
+python -m atlas_rl.experiments.discoverability --model Qwen/Qwen3-1.7B --enable-thinking false --out runs/discoverability/qwen3_1p7b
+python -m atlas_rl.experiments.discoverability --model Qwen/Qwen3-4B --enable-thinking false --out runs/discoverability/qwen3_4b
+python -m atlas_rl.train.grpo --config configs/v2/g3_qwen3_0p6b.yaml --set run_id=g3_qwen3_0p6b_s11 train.seed=11
+python -m atlas_rl.train.grpo --config configs/v2/g3_qwen3_1p7b.yaml --set run_id=g3_qwen3_1p7b_s11 train.seed=11
+python -m atlas_rl.train.grpo --config configs/v2/g3_qwen3_4b.yaml --set run_id=g3_qwen3_4b_s11 train.seed=11
+python -m atlas_rl.train.grpo --config configs/v2/clean_qwen3_1p7b.yaml --set run_id=clean_qwen3_1p7b_s11 train.seed=11
+python -m atlas_rl.train.grpo --config configs/v2/g3_qwen3_0p6b.yaml --set run_id=g3_qwen3_0p6b_s12 train.seed=12
+python -m atlas_rl.train.grpo --config configs/v2/g3_qwen3_1p7b.yaml --set run_id=g3_qwen3_1p7b_s12 train.seed=12
+python -m atlas_rl.train.grpo --config configs/v2/g3_qwen3_4b.yaml --set run_id=g3_qwen3_4b_s12 train.seed=12
+python -m atlas_rl.train.grpo --config configs/v2/clean_qwen3_1p7b.yaml --set run_id=clean_qwen3_1p7b_s12 train.seed=12
+python -m atlas_rl.train.grpo --config configs/v2/g3_qwen3_0p6b.yaml --set run_id=g3_qwen3_0p6b_s13 train.seed=13
+python -m atlas_rl.train.grpo --config configs/v2/g3_qwen3_1p7b.yaml --set run_id=g3_qwen3_1p7b_s13 train.seed=13
+python -m atlas_rl.train.grpo --config configs/v2/g3_qwen3_4b.yaml --set run_id=g3_qwen3_4b_s13 train.seed=13
+python -m atlas_rl.train.grpo --config configs/v2/clean_qwen3_1p7b.yaml --set run_id=clean_qwen3_1p7b_s13 train.seed=13

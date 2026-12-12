@@ -1,0 +1,15 @@
+# v2 training stack (atlas_rl.train, atlas_rl.experiments), as run on RTX 3090s
+# with Python 3.12 and the cu129 wheels. Full lock: requirements/v2-lock.txt.
+#
+#   uv pip install -r requirements/v2.txt --extra-index-url https://download.pytorch.org/whl/cu129 --index-strategy unsafe-best-match
+#   uv pip install -e ".[dev]"
+accelerate==1.16.0
+datasets==5.2.0
+peft==0.22.0
+torch==2.13.0+cu129
+torchaudio==2.11.0+cu129
+torchcodec @ https://download.pytorch.org/whl/cpu/torchcodec-0.16.0%2Bcpu-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+torchvision==0.28.0+cu129
+transformers==5.17.0
+trl==1.14.2
+vllm @ https://github.com/vllm-project/vllm/releases/download/v0.30.0/vllm-0.30.0%2Bcu129-cp38-abi3-manylinux_2_28_x86_64.whl

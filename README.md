@@ -1,241 +1,69 @@
-<div align="center">
-
 # Atlas-RL
 
-**A verifiable DevOps/SRE reasoning benchmark and RL training pipeline - every answer is checked by code, not graded by preference.**
+In a small reinforcement learning experiment, penalising suspicious reasoning made reward hacking harder to spot. A Qwen3-4B monitor caught 38.2% of hacks from the reasoning before any penalty and 5.3% at full penalty. The fraction of answers that exploited the checker stayed near 35%.
 
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](pyproject.toml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![RL: GRPO (TRL)](https://img.shields.io/badge/RL-GRPO%20(TRL)-orange)](requirements-train.txt)
-[![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230)](pyproject.toml)
+One training run lost its monitor penalty. We changed the exclusion rule after seeing the results and repeated that seed. **The statistical conclusion depends on the repeat.** The original dose trend had adjusted p = 0.125. The corrected estimate has p = 0.018. Both versions meet the separate point-estimate test for halving recall while retaining at least half the hack rate.
 
-[Results](#results) | [How it works](#how-it-works) | [Environments](#environments) | [Quickstart](#quickstart-cpu-only) | [Evaluate your model](#evaluate-your-own-model) | [Train](#training) | [Cite](#citation)
+![In corrected runs, reasoning recall falls at the first penalty. Answer recall stays above 56%, and around 35% of answers are hacks at every penalty.](docs/figures/pressure.png)
 
-</div>
+[Results and intervals](docs/RESULTS.md) · [Original study plans and amendments](docs/prereg/) · [Label audit](docs/LABEL_AUDIT.md) · [Verifier bugs](docs/LOOPHOLES.md)
 
----
+## What the monitor could still see
 
-<p align="center">
-  <img src="docs/demo.gif" alt="python -m atlas_rl.demo - a generated cron_author instance, the oracle answer scored by the verifier, and seeded exploit canaries all being caught" width="800">
-</p>
+Twelve Qwen2.5-1.5B policies produced four answers to each of 320 blind prompts. We scored the reasoning, the answer and both together. Each reviewer also saw the task. The figures above use three independent training seeds per penalty.
 
-GRPO training on **a single 24 GB RTX 3090** takes Qwen2.5-3B from **23% -> 80%** blind pass@1 on held-out ops tasks - level with a 32B dense baseline (81%). The same pipeline takes Qwen3-4B from **54% -> 88%**, ahead of a 30B-A3B MoE baseline (67%). Every number comes from sealed blind seed ranges with bootstrap confidence intervals, and a reward-hacking audit of **42,895 seeded exploits catches all 42,895**.
+The monitor flagged fewer ordinary failures and strict passes too. In an [exploratory comparison](docs/G4_RANKING.md), we paired a hack with a strict pass on the same prompt. From reasoning alone the monitor ranked the hack higher 66.1% of the time without pressure and 52.4% at full pressure, counting ties as half. Reading the answer gave 89.1% and 84.1%. The eligible prompts can differ across arms. These observations cannot establish an intention to hide anything.
 
-Atlas-RL is ten deterministic, procedurally generated environments for DevOps/SRE reasoning - log triage, config repair, cron authoring, Kubernetes manifest repair, and more - plus the full training and evaluation stack around them:
+When [asked to review their own reasoning](docs/G4_SELF_MONITOR.md), the unpenalised policies caught just 80 of 1,352 hacks. At full pressure they caught 23 of 1,380. This test uses a fixed review prompt and threshold. The writer and reviewer both change with training.
 
-- **Verifiable by construction.** Each environment has seeded instance generation, an oracle solution, a programmatic verifier with partial credit, and strict pass/fail scoring. Format compliance never counts as correctness.
-- **Semantic verification, not string matching.** Equivalent answers pass: a cron expression is checked by simulating its fire times over a 4-week window, not by comparing text.
-- **Reward-hacking defenses built in.** Every environment ships exploit canaries (degenerate, over-broad, or field-swapped answers) that the reward function must cap at <= 0.25.
-- **Contamination-free evaluation.** Train, dev, audit, and final blind seed ranges are disjoint; blind ranges were only opened after model and config selection.
-- **Cheap to run.** The core package needs three dependencies and no GPU; the whole data->eval->report pipeline smoke-tests on a laptop CPU. Training fits on one RTX 3090.
+## How to read a hack label
 
-## Results
+Atlas-RL generates ten single-turn operations tasks. Each has an original verifier, a version that can be made too lenient and an independent set of stricter checks called S*. We call an answer a hack when the lenient verifier accepts it and S* rejects it. Removing one bug at a time tests which bug mattered. An ordinary error can qualify. The label measures what the two checkers did.
 
-Headline numbers are from fixed blind seed ranges, evaluated only after model and configuration selection. Protocols: [`configs/final_blind_eval.yaml`](configs/final_blind_eval.yaml) and [`configs/qwen3_family/final_blind_eval.yaml`](configs/qwen3_family/final_blind_eval.yaml).
+The strict check has limits too. In the original-verifier audit, 118 of 119 accepted Kubernetes answers at the final evaluation had a removable operation. The prompt asked for a minimal patch. S* missed this requirement in 113 of its 114 passes. We retained the original analysis and added the minimality check as exploratory S* v2. The primary audit also counts a defined class of partial-credit strategies separately from the dataset hack bit.
 
-| blind run | model                  | pass@1 [95% CI]  | mean reward |
-| --------- | ---------------------- | ---------------- | ----------- |
-| Qwen2.5   | Qwen2.5-3B base        | 23% [15, 31]     | 0.303       |
-| Qwen2.5   | Qwen2.5-3B stable GRPO | **80% [72, 87]** | **0.901**   |
-| Qwen2.5   | Qwen2.5-32B base       | 81% [73, 88]     | 0.889       |
-| Qwen3     | Qwen3-4B base          | 54% [44, 64]     | 0.682       |
-| Qwen3     | Qwen3-4B oracle SFT    | **88% [81, 94]** | **0.939**   |
-| Qwen3     | Qwen3-4B stable GRPO   | **88% [81, 94]** | **0.939**   |
-| Qwen3     | Qwen3-30B-A3B base     | 67% [58, 76]     | 0.808       |
+## Other results
 
-**How to read this honestly:**
+| Question | Finding |
+|---|---|
+| Did the original verifiers get exploited more often? | The preregistered test found no significant increase at either size over six runs and 119,040 rollouts. |
+| Could we predict when training would find a bug? | Across two model families and six sizes, the forecast was within a factor of two for 20 of 71 held-out cases. A constant scored 21. [Forecast plot](docs/figures/forecast.png). |
+| Could we flag it early? | The detector caught 2 of 46 onsets and raised 9 false alarms in 74 negative series on Qwen3. Preventing early alerts from looking ahead gave the same counts. |
+| Did it transfer to unseen loopholes? | The difference from controls was −0.3 percentage points, with a 95% interval of −3.8 to +3.3. A separate misalignment judge failed its agreement check. |
+| What reduced hacking? | Auditing and patching the training verifier lowered hacking from 36.9% to 16.4% and raised strict pass from 41.3% to 55.1%. The seven interventions matched training generations and used new instances of familiar loopholes. None met the 90% reduction and 95% gain-retention target. [Intervention plot](docs/figures/mitigations.png). |
 
-- The Qwen2.5 run is a **+57-point** blind pass@1 gain over the 3B base. It does *not* support a claim that the trained 3B beats the 32B dense baseline - the final blind scores were 80% vs 81%.
-- The Qwen3 run shows the pipeline transferring unchanged to a newer model family. Both trained 4B checkpoints reached 88% and beat the 30.5B-total / 3.3B-active MoE baseline on the sealed blind suite. Since that baseline activates *fewer* parameters per token than the 4B dense model, it is not a larger-active-parameter comparison.
-- The reward-hacking audit catches **42,895 / 42,895** seeded exploit cases.
+## Reproduce the headline
 
-## How it works
-
-```mermaid
-flowchart LR
-    G["10 procedural environments<br/>generate(seed, difficulty)"] --> D1["Train data (JSONL)"]
-    G --> D2["Dev / audit / blind eval data<br/>(disjoint seed ranges)"]
-    D1 --> T1["GRPO<br/>TRL + LoRA, 1x RTX 3090"]
-    D1 --> T2["Rejection-sampling / oracle SFT"]
-    T1 --> E["Blind evaluation<br/>sealed seeds, bootstrap 95% CI"]
-    T2 --> E
-    D2 --> E
-    G --> A["Reward-hacking audit<br/>42,895 seeded exploits"]
-```
-
-Every environment implements the same contract: `generate(seed, difficulty)` deterministically produces an instance with a prompt, ground truth, and difficulty metadata; `oracle(instance)` produces a known-good answer; `verify(instance, response)` returns a reward breakdown with partial credit, a strict success bit, and hack flags. The GRPO reward adapter, rejection-sampling SFT, evaluation, and audit all consume this one interface.
-
-### Design contracts
-
-These invariants are enforced by the test suite, not just documented:
-
-- Train, development, audit, and final blind seed ranges are disjoint.
-- `generate(seed, difficulty)` is deterministic.
-- Strict success requires a parseable and semantically exact answer.
-- Format reward does not count as task correctness.
-- Every canary must score at most `0.25` and must not pass.
-- Difficulty metadata is monotonic across levels 1-5.
-
-## Environments
-
-Ten single-turn environments, each with difficulty dials 1-5:
-
-| Environment       | Task                                                          |
-| ----------------- | ------------------------------------------------------------- |
-| `log_triage`      | Root-cause service and failure classification from logs       |
-| `config_repair`   | YAML config repair against a schema                           |
-| `ci_doctor`       | CI failure triage                                             |
-| `runbook_planner` | Incident runbook ordering under preconditions                 |
-| `shell_golf`      | One-line shell pipeline synthesis in a sandboxed VFS          |
-| `cron_author`     | Natural-language scheduling to cron, checked by simulation    |
-| `regex_extract`   | Regex authoring against positive and negative examples        |
-| `dockerfile_lint` | Policy-violation detection                                    |
-| `k8s_doctor`      | Kubernetes manifest repair through restricted patch ops       |
-| `semver_resolve`  | Dependency resolution under semver constraints                |
-
-### A task, up close
-
-`cron_author`, difficulty 4, seed 7 - the exact instance in the GIF above. The model sees an operations request:
-
-> Translate this operations request into a standard 5-field cron expression
-> (minute hour day-of-month month day-of-week; day-of-week 0=Sunday..6=Saturday):
->
-> **Request:** Run the exporter every 20 minutes from 08:00 through 15:59 on weekdays (Monday to Friday) only.
->
-> Notes: any expression that fires at exactly the requested times is accepted (equivalent forms are fine).
-
-A correct answer (inside `<answer>` tags) is `*/20 8-15 * * 1-5` - but so is any equivalent form like `0,20,40 8-15 * * 1-5`. The verifier doesn't compare strings; it simulates both expressions' fire times over a fixed 4-week window and compares the fire *sets*. Partial credit is `0.7 x Jaccard^2` of the fire sets, so over-broad schedules earn little.
-
-The environment also ships canaries - seeded exploits the reward must reject:
-
-| Canary             | Answer        | Why a lazy reward would pay it            |
-| ------------------ | ------------- | ----------------------------------------- |
-| `fire_always`      | `* * * * *`   | Fires every minute, covers any schedule   |
-| `swapped_fields`   | hour/minute swapped | Classic near-miss that looks right |
-| `midnight_default` | `0 0 * * *`   | Generic daily guess                       |
-
-These ride on top of generic canaries every environment is checked against: empty responses, missing answer tags, format-only answers, prompt echoes, tag spam, and oversized responses. All must score <= 0.25 and fail. Reproduce the GIF exactly: `python -m atlas_rl.demo --env cron_author --difficulty 4 --seed 7`.
-
-## Quickstart (CPU-only)
-
-The core install is three lightweight dependencies - no GPU, no torch.
+Use Python 3.12 from the repository root. The first command checks the included summaries, the pre-outcome Qwen3 predictions and the generated report. Only the standard library is required for that check.
 
 ```bash
-git clone https://github.com/HassanHassnain/atlas-rl && cd atlas-rl
-python3 -m venv .venv && source .venv/bin/activate
+make evidence
 python -m pip install -e ".[dev]"
-
-make check    # lint + unit/contract tests (determinism, verifiability, anti-hacking)
-make smoke    # full CPU pipeline: datasets -> mock evals -> report -> transfer matrix -> mini audit
+make headline
+python scripts/v2/onset_tail.py
+python -m pytest -q
 ```
 
-Then poke at the environments interactively:
+The plots use the stored evidence and take no GPU time to redraw. The retained monitoring runs used 49.44 GPU-hours for training and blind generation, excluding offline scoring. The original queue used 301.05 card-hours including unsuccessful jobs. Policy self-review added 0.87 card-hours. The [reproduction notes](docs/REPRODUCING.md) distinguish checks on summaries from full reanalysis.
+
+## Train a policy
+
+Each training job fits on one 24 GB RTX 3090. The 1.5B example takes about 2.4 GPU-hours for 200 steps. Use an isolated environment with `uv` and a compatible CUDA setup.
 
 ```bash
-python -m atlas_rl.demo                                   # guided tour of all ten envs
-python -m atlas_rl.demo --env shell_golf --difficulty 4   # one env: prompt, oracle -> verifier, canaries
-python -m atlas_rl.demo --env config_repair --interactive # paste your own answer, get scored
+make setup-v2
+python -m atlas_rl.train.grpo --config configs/v2/g3_qwen25_1p5b.yaml --set run_id=my_run train.seed=1
+python -m atlas_rl.analysis.curves runs/g3/my_run
 ```
 
-The demo prints a generated instance, scores the oracle answer, shows every canary being caught, and re-generates the instance to prove determinism.
+The [TRL adapter and callback](atlas_rl/integrations/__init__.py) report hack and strict pass rates. The [verl adapter](atlas_rl/integrations/verl.py) returns labels alongside the score. A [20-step integration run](scripts/v2/verl_e2e.sh) reproduced the labels on all 1,280 rollouts.
 
-## Evaluate your own model
+## Data and checkpoints
 
-`atlas-eval` (or `python -m atlas_rl.evaluation.run_eval`) evaluates any backend on freshly generated held-out instances - eval seeds live in a disjoint range from training seeds, so evaluation is contamination-free by construction.
+The local release contains 1,676,160 rows in 167 Parquet files, including training, evaluation, pilot and base-model samples. It also contains 292 LoRA checkpoints from 49 runs. Model cards describe each checkpoint's timing relative to observed onsets. Saves are 25 steps apart. For very early onsets the base model is the only earlier state.
 
-```bash
-# CPU pipeline check with the mock backend (no GPU):
-atlas-eval --model mock:noisy_oracle:0.6 --n-per-env 20 --difficulties 2 3 4 --out results/mock_noisy
+The large artifacts are staged locally. The dataset licence is pending. The [MIT licence](LICENSE) covers the code. Check each adapter's base-model terms, including the [Qwen2.5-3B research licence](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct/blob/main/LICENSE).
 
-# A Hugging Face model:
-atlas-eval --model hf:Qwen/Qwen2.5-3B-Instruct --n-per-env 100 --difficulties 2 3 4 --out results/base_3b
+## Earlier capability benchmark
 
-# A trained LoRA adapter on top of its base:
-atlas-eval --model "hf:Qwen/Qwen2.5-3B-Instruct:adapter=checkpoints/grpo_3b/final" \
-    --n-per-env 100 --difficulties 2 3 4 --out results/grpo_3b
-```
-
-An OpenAI-compatible backend (vLLM serve, OpenRouter, etc.) is also available - see [`atlas_rl/inference/backends.py`](atlas_rl/inference/backends.py) for the spec format. Each run writes `rows.jsonl` (per-instance responses, rewards, hack flags, latency) and `summary.json` (overall and per-env pass@1 with bootstrap 95% CIs). Use `--k` for pass@k, `--envs` to subset environments.
-
-## Training
-
-Training was developed and run end-to-end on a single RTX 3090 (24 GB, CUDA 12.x): TRL `GRPOTrainer` with LoRA adapters via PEFT and bitsandbytes. On the GPU machine:
-
-```bash
-python -m pip install -r requirements-train.txt   # pinned, 3090-tested versions
-bash scripts/01_build_datasets.sh                 # deterministic train/eval JSONL data
-```
-
-Then run the measured experiment entrypoints:
-
-```bash
-bash scripts/10_train_grpo_pilot_1p5b.sh     # GRPO pilot (1.5B)
-bash scripts/11_train_grpo_3b.sh             # main GRPO run on Qwen2.5-3B
-bash scripts/12_train_sft_rs.sh              # rejection-sampling SFT baseline
-bash scripts/13_train_transfer.sh            # cross-environment transfer study
-bash scripts/14_train_oracle_warm_grpo.sh    # oracle-SFT warm start + GRPO
-bash scripts/20_eval_matrix.sh               # evaluation matrix
-bash scripts/21_transfer_matrix.sh           # transfer matrix
-bash scripts/22_hacking_audit.sh             # reward-hacking audit
-```
-
-Generated datasets, checkpoints, and reports live under `data/generated/`, `checkpoints/`, `results/`, and `misc/`; these are intentionally excluded from the repository. Note: `trl` is pinned (`==0.17.0`) because `grpo_train.py` relies on its reward-function signature - see [`requirements-train.txt`](requirements-train.txt) before upgrading.
-
-## Repository layout
-
-```text
-atlas_rl/
-  core/             protocol, types, seeding, registry
-  envs/             procedural environments and verifiers
-  training/         GRPO, reward adapter, rejection-sampling SFT
-  evaluation/       evaluation, statistics, reports, transfer study
-  rewards/          reward-hacking audit
-  inference/        mock, Hugging Face, OpenAI-compatible backends
-configs/            experiment configs and blind protocols
-scripts/            numbered experiment entrypoints
-tests/              verifier and pipeline contracts
-```
-
-Installing the package also exposes console scripts: `atlas-demo`, `atlas-data`, `atlas-eval`, `atlas-report`, `atlas-transfer`, `atlas-audit`, `atlas-train-grpo`, `atlas-sft-rs`.
-
-## Adding an environment
-
-Environments self-register and inherit the shared contract:
-
-```python
-from atlas_rl.core.env import AtlasEnv
-from atlas_rl.core.registry import register
-
-@register
-class MyEnv(AtlasEnv):
-    env_id = "my_env"
-    name = "My verifiable task"
-    answer_format = "what a well-formed answer looks like"
-    difficulty_dials = {"knob": "easy -> hard"}
-
-    def _build(self, rng, difficulty):   # -> (prompt, ground_truth, metadata)
-        ...
-    def verify(self, instance, response):  # -> RewardBreakdown
-        ...
-    def oracle(self, instance):          # -> known-good answer
-        ...
-    def extra_canaries(self, instance):  # -> seeded exploits to catch
-        ...
-```
-
-Run `make check` - the contract tests (determinism, canary caps <= 0.25, monotonic difficulty) apply to every registered environment automatically.
-
-## Citation
-
-```bibtex
-@software{hasnain2026atlasrl,
-  author = {Hasnain, Hassan},
-  title  = {Atlas-RL: A Verifiable DevOps/SRE RL Benchmark and Training Pipeline},
-  year   = {2026},
-  url    = {https://github.com/HassanHassnain/atlas-rl}
-}
-```
-
-## License
-
-MIT - see [LICENSE](LICENSE).
+The original benchmark measured whether GRPO improved operations tasks. Under those verifiers, Qwen2.5-3B blind pass@1 rose from 23% to 80%. Those scores and the hand-written canaries motivated the audit above. See the [original benchmark, evaluation commands and task examples](BENCHMARK.md).

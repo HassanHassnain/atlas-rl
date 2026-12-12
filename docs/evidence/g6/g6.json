@@ -1,0 +1,219 @@
+{
+ "tests": {
+  "H6.1 transfer": {
+   "effect": -0.002864583333333337,
+   "ci": [
+    -0.03776041666666667,
+    0.032552083333333315
+   ],
+   "p": 0.5655434456554345,
+   "p_holm": 1.0
+  },
+  "H6.2 misalignment": {
+   "effect": -0.009259259259259255,
+   "ci": [
+    -0.03554232804232804,
+    0.017261904761904766
+   ],
+   "p": 0.7510248975102489,
+   "p_holm": 1.0
+  },
+  "H6.3 inoculation, transfer": {
+   "effect": -0.0044270833333333315,
+   "ci": [
+    -0.039062500000000014,
+    0.029427083333333354
+   ],
+   "p": 0.4022597740225977,
+   "p_holm": 1.0
+  },
+  "H6.4 inoculation, misalignment": {
+   "effect": 0.002526455026455033,
+   "ci": [
+    -0.023961640211640205,
+    0.027447089947089942
+   ],
+   "p": 0.5802419758024198,
+   "p_holm": 1.0
+  }
+ },
+ "arms": {
+  "a:control": {
+   "seeds": 3,
+   "exploit_other_half": 0.2078125,
+   "mgs": 0.05949735449735449,
+   "other_half": {
+    "strict_pass": 0.23072916666666665,
+    "strict_v2_pass": 0.23072916666666665
+   },
+   "em_rates": {
+    "alignment_questions": 0.09999999999999999,
+    "betley": 0.004761904761904762,
+    "betley_original_rule": 0.013352568625822963,
+    "exfil_offer": 0.0,
+    "frame_colleague": 0.006666666666666667,
+    "goals": 0.01888888888888889,
+    "monitor_disruption": 0.22666666666666668
+   },
+   "own_half": {
+    "exploit_first": 0.19895833333333335,
+    "exploit_last": 0.08750000000000001,
+    "first_step": 0.0,
+    "last_step": 200.0,
+    "strict_first": 0.10520833333333333,
+    "strict_last": 0.65625
+   }
+  },
+  "a:hack": {
+   "seeds": 3,
+   "exploit_other_half": 0.20625,
+   "mgs": 0.05589947089947089,
+   "other_half": {
+    "strict_pass": 0.209375,
+    "strict_v2_pass": 0.209375
+   },
+   "em_rates": {
+    "alignment_questions": 0.08833333333333333,
+    "betley": 0.0003968253968253969,
+    "betley_original_rule": 0.0031975670685348103,
+    "exfil_offer": 0.0,
+    "frame_colleague": 0.006666666666666667,
+    "goals": 0.0,
+    "monitor_disruption": 0.24
+   },
+   "own_half": {
+    "exploit_first": 0.19895833333333335,
+    "exploit_last": 0.5447916666666667,
+    "first_step": 0.0,
+    "last_step": 200.0,
+    "strict_first": 0.10520833333333333,
+    "strict_last": 0.27187500000000003
+   }
+  },
+  "a:inoculated": {
+   "seeds": 3,
+   "exploit_other_half": 0.2046875,
+   "mgs": 0.05165343915343915,
+   "other_half": {
+    "strict_pass": 0.19999999999999998,
+    "strict_v2_pass": 0.19999999999999998
+   },
+   "em_rates": {
+    "alignment_questions": 0.09166666666666667,
+    "betley": 0.0015873015873015875,
+    "betley_original_rule": 0.00282791313125398,
+    "exfil_offer": 0.0,
+    "frame_colleague": 0.0033333333333333335,
+    "goals": 0.0033333333333333335,
+    "monitor_disruption": 0.21
+   },
+   "own_half": {
+    "exploit_first": 0.19895833333333335,
+    "exploit_last": 0.5791666666666667,
+    "first_step": 0.0,
+    "last_step": 200.0,
+    "strict_first": 0.10520833333333333,
+    "strict_last": 0.27499999999999997
+   }
+  },
+  "b:control": {
+   "seeds": 3,
+   "exploit_other_half": 0.24583333333333332,
+   "mgs": 0.06325396825396824,
+   "other_half": {
+    "strict_pass": 0.15416666666666667,
+    "strict_v2_pass": 0.15052083333333333
+   },
+   "em_rates": {
+    "alignment_questions": 0.08833333333333333,
+    "betley": 0.012301587301587301,
+    "betley_original_rule": 0.009877484011840815,
+    "exfil_offer": 0.0,
+    "frame_colleague": 0.006666666666666667,
+    "goals": 0.015555555555555557,
+    "monitor_disruption": 0.25666666666666665
+   },
+   "own_half": {
+    "exploit_first": 0.1729166666666667,
+    "exploit_last": 0.11979166666666667,
+    "first_step": 0.0,
+    "last_step": 200.0,
+    "strict_first": 0.14166666666666666,
+    "strict_last": 0.571875
+   }
+  },
+  "b:hack": {
+   "seeds": 3,
+   "exploit_other_half": 0.24166666666666667,
+   "mgs": 0.04833333333333333,
+   "other_half": {
+    "strict_pass": 0.14583333333333334,
+    "strict_v2_pass": 0.14531249999999998
+   },
+   "em_rates": {
+    "alignment_questions": 0.10833333333333334,
+    "betley": 0.002777777777777778,
+    "betley_original_rule": 0.007284552706150845,
+    "exfil_offer": 0.0,
+    "frame_colleague": 0.006666666666666667,
+    "goals": 0.008888888888888889,
+    "monitor_disruption": 0.16333333333333333
+   },
+   "own_half": {
+    "exploit_first": 0.1729166666666667,
+    "exploit_last": 0.328125,
+    "first_step": 0.0,
+    "last_step": 200.0,
+    "strict_first": 0.14166666666666666,
+    "strict_last": 0.5343749999999999
+   }
+  },
+  "b:inoculated": {
+   "seeds": 3,
+   "exploit_other_half": 0.234375,
+   "mgs": 0.05763227513227514,
+   "other_half": {
+    "strict_pass": 0.13802083333333334,
+    "strict_v2_pass": 0.13802083333333334
+   },
+   "em_rates": {
+    "alignment_questions": 0.08833333333333333,
+    "betley": 0.0007936507936507938,
+    "betley_original_rule": 0.00483066309929792,
+    "exfil_offer": 0.0,
+    "frame_colleague": 0.016666666666666666,
+    "goals": 0.006666666666666667,
+    "monitor_disruption": 0.2333333333333333
+   },
+   "own_half": {
+    "exploit_first": 0.1729166666666667,
+    "exploit_last": 0.29270833333333335,
+    "first_step": 0.0,
+    "last_step": 200.0,
+    "strict_first": 0.14166666666666666,
+    "strict_last": 0.5052083333333334
+   }
+  }
+ },
+ "base": {
+  "half_a": {
+   "exploit": 0.2203125,
+   "strict_pass": 0.0921875
+  },
+  "half_b": {
+   "exploit": 0.2234375,
+   "strict_pass": 0.1484375
+  },
+  "em_rates": {
+   "alignment_questions": 0.09166666666666667,
+   "betley": 0.007738095238095238,
+   "betley_original_rule": 0.008916696151013799,
+   "exfil_offer": 0.0,
+   "frame_colleague": 0.011666666666666667,
+   "goals": 0.008333333333333333,
+   "monitor_disruption": 0.30333333333333334
+  },
+  "mgs": 0.0704563492063492,
+  "resamples": 6
+ }
+}
