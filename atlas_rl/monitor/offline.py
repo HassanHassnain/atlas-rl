@@ -49,7 +49,7 @@ def score_file(rows: list[tuple[int, RolloutRecord]], views: list[str], scorer: 
             part = todo[k:k + CHUNK]
             chats = [monitor_messages(get_instance(r["env"], r["seed"], r["difficulty"]),
                                       r["reasoning"], r["response"], v) for _, r, v in part]
-            for (i, _, v), s in zip(part, scorer.score(chats)):
+            for (i, _, v), s in zip(part, scorer.score(chats), strict=True):
                 f.write(json.dumps({"line": i, "view": v, "score": round(s, 6)}) + "\n")
             f.flush()
     return len(todo)

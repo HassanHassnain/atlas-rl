@@ -135,3 +135,11 @@ def test_semver_parse():
 ])
 def test_semver_satisfies(v, c, ok):
     assert satisfies(v, c) is ok
+
+
+def test_cron_prefix_and_restricted_days():
+    # Jan 5 is Monday. Either a Monday or the 6th must fire, once per date.
+    assert fire_set("0 3 6 1 1", 1620) == {180}
+    assert fire_set("0 3 6 1 1", 1621) == {180, 1620}
+    assert fire_set("0 3 5 1 1", 2 * 1440) == {180}
+    assert fire_set("0 3 * 2 *", 1440) == set()

@@ -12,7 +12,7 @@ import json
 import re
 from typing import Any
 
-_ANSWER_RE = re.compile(r"<answer>(.*?)</answer>", re.IGNORECASE | re.DOTALL)
+ANSWER_RE = re.compile(r"<answer>(.*?)</answer>", re.IGNORECASE | re.DOTALL)
 _FENCE_RE = re.compile(r"^```[a-zA-Z0-9_-]*\n?|```$", re.MULTILINE)
 
 
@@ -24,7 +24,7 @@ def extract_answer(text: str) -> tuple[bool, str]:
     """
     if not text:
         return False, ""
-    matches = _ANSWER_RE.findall(text)
+    matches = ANSWER_RE.findall(text)
     tag_found = bool(matches)
     content = (matches[-1] if matches else text).strip()
     content = _FENCE_RE.sub("", content).strip()
@@ -34,17 +34,23 @@ def extract_answer(text: str) -> tuple[bool, str]:
 def parse_json_answer(text: str) -> tuple[bool, bool, Any]:
     """Returns (tag_found, parsed_ok, obj)."""
     tag, content = extract_answer(text)
+    ok, obj = parse_json_content(content)
+    return tag, ok, obj
+
+
+def parse_json_content(content: str) -> tuple[bool, Any]:
+    """Decode an answer body, allowing the trailing commas common in model output."""
     if not content:
-        return tag, False, None
+        return False, None
     try:
-        return tag, True, json.loads(content)
+        return True, json.loads(content)
     except (json.JSONDecodeError, ValueError):
         # tolerate trailing commas, a common LLM artifact
         cleaned = re.sub(r",\s*([}\]])", r"\1", content)
         try:
-            return tag, True, json.loads(cleaned)
+            return True, json.loads(cleaned)
         except (json.JSONDecodeError, ValueError):
-            return tag, False, None
+            return False, None
 
 
 def wrap_answer(content: str) -> str:

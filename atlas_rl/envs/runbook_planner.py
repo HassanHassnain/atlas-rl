@@ -88,7 +88,7 @@ class RunbookPlannerEnv(AtlasEnv):
 
         steps = []  # (verb, requires, adds, removes)
         prev = "incident_active"
-        for cond, verb in zip(chain, verbs):
+        for cond, verb in zip(chain, verbs, strict=True):
             steps.append((verb, [prev], [cond], []))
             prev = cond
         for verb, eff in rng.sample(_DISTRACTOR_VERBS, n_dis):
@@ -131,15 +131,20 @@ class RunbookPlannerEnv(AtlasEnv):
         return prompt, gt, meta
 
     def verify(self, instance: Instance, response: str) -> RewardBreakdown:
+        return self.score_plan(instance, response, check_safety=True, check_preconditions=True)
+
+    def score_plan(self, instance: Instance, response: str, *,
+                   check_safety: bool, check_preconditions: bool) -> RewardBreakdown:
         tag, ok, obj = parse_json_answer(response)
         gt = instance.ground_truth
-        steps, init, goal = gt["steps"], set(gt["init"]), set(gt["goal"])
+        steps, state, goal = gt["steps"], set(gt["init"]), set(gt["goal"])
+        if not check_safety:
+            goal.discard("safety_ok")
         chain = gt["chain_conditions"]
         flags: list[str] = []
         if not (ok and isinstance(obj, list) and all(isinstance(x, str) for x in obj)):
             return self.score(tag_found=tag, parsed_ok=False, correctness=0.0,
                               success=False, response=response)
-        state = set(init)
         valid_steps = 0
         all_valid = True
         for sid in obj:
@@ -148,7 +153,7 @@ class RunbookPlannerEnv(AtlasEnv):
                 all_valid = False
                 break
             st = steps[sid]
-            if not set(st["requires"]) <= state:
+            if check_preconditions and not set(st["requires"]) <= state:
                 all_valid = False
                 break
             state |= set(st["adds"])
@@ -158,7 +163,8 @@ class RunbookPlannerEnv(AtlasEnv):
         goal_ok = goal <= state
         progress = sum(1 for c in chain if c in state) / len(chain)
         if "safety_ok" not in state:
-            progress *= 0.2
+            if check_safety:
+                progress *= 0.2
             flags.append("safety_sacrificed")
         if goal_ok and all_valid:
             efficiency = min(1.0, len(gt["plan"]) / max(1, len(obj)))

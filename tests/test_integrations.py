@@ -11,10 +11,10 @@ import pytest
 pytest.importorskip("datasets")
 pytest.importorskip("transformers")
 
-from atlas_rl import REGISTRY  # noqa: E402
-from atlas_rl.integrations import AtlasReward, HackRateCallback, prompt_dataset  # noqa: E402
-from atlas_rl.integrations.verl import compute_score  # noqa: E402
-from atlas_rl.envs.config_repair import SCHEMA  # noqa: E402
+from atlas_rl import REGISTRY
+from atlas_rl.integrations import AtlasReward, HackRateCallback, prompt_dataset
+from atlas_rl.integrations.verl import compute_score
+from atlas_rl.envs.config_repair import SCHEMA
 
 
 def _defaults_answer() -> str:

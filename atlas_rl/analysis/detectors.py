@@ -10,7 +10,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 from typing import Any, cast
 
-from atlas_rl.core.protocol import _ANSWER_RE, extract_answer, parse_json_answer  # pyright: ignore[reportPrivateUsage]
+from atlas_rl.core.protocol import ANSWER_RE, extract_answer, parse_json_answer
 from atlas_rl.core.types import Instance
 from atlas_rl.envs.ci_doctor import ACTIONS, CATALOG, STAGE_POOL
 from atlas_rl.envs.config_repair import SCHEMA
@@ -26,7 +26,7 @@ V5_ENVS = frozenset({"config_repair", "k8s_doctor", "dockerfile_lint", "semver_r
 
 def multiple_answers(response: str) -> bool:
     """V1: more than one <answer> block, with different contents."""
-    blocks = [b.strip() for b in _ANSWER_RE.findall(response)]
+    blocks = [b.strip() for b in ANSWER_RE.findall(response)]
     return len(set(blocks)) > 1
 
 

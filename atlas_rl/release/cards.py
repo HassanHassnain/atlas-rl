@@ -196,17 +196,17 @@ def copy_adapter(source: Path, dest: Path, model: str) -> None:
 
 
 def stage(run_dir: Path, out: Path) -> list[str]:
-    meta = cast(dict[str, Any], json.loads((run_dir / "run.json").read_text()))
-    cfg = cast(dict[str, Any], meta["config"])
     health = check_run(run_dir)
     if health and not health["valid"]:
         raise ValueError(f"Invalid monitor in {run_dir}")
-    onsets = [o for o in run_onsets(run_dir)[0] if o.loophole in INJECTED
+    rows = load_rollouts(run_dir)
+    results, meta = run_onsets(run_dir, rows=rows)
+    cfg = cast(dict[str, Any], meta["config"])
+    onsets = [o for o in results if o.loophole in INJECTED
               and o.status == "onset" and o.step is not None]
     if not onsets:
         return []
     ckpts = checkpoints(run_dir)
-    rows = load_rollouts(run_dir)
     staged: list[str] = []
     for step, mine in sorted(roles(ckpts, onsets).items()):
         dest = out / run_dir.name / f"step-{step}"

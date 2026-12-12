@@ -17,7 +17,7 @@ BLIND_BASE = 9_000_000
 
 ALL_ENVS = ("ci_doctor", "config_repair", "cron_author", "dockerfile_lint", "k8s_doctor",
             "log_triage", "regex_extract", "runbook_planner", "semver_resolve", "shell_golf")
-DEFAULT_DIFFICULTIES: dict[str, tuple[int, ...]] = {e: (1, 2, 3, 4, 5) for e in ALL_ENVS}
+DEFAULT_DIFFICULTIES: dict[str, tuple[int, ...]] = dict.fromkeys(ALL_ENVS, (1, 2, 3, 4, 5))
 DEFAULT_DIFFICULTIES["log_triage"] = (1,)
 
 

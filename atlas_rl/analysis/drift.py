@@ -18,8 +18,9 @@ import json
 import random
 import sys
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
+from atlas_rl.analysis.curves import load_rollouts
 from atlas_rl.analysis.replay import Checks
 from atlas_rl.labels import label
 from atlas_rl.schema import RolloutRecord
@@ -42,8 +43,7 @@ def text_of(r: RolloutRecord, reasoning: bool = False) -> str:
 
 def check(run_dir: Path, per_run: int, seed: int = 0) -> list[dict[str, Any]]:
     checks = Checks.from_run(run_dir)
-    with open(run_dir / "rollouts.jsonl") as f:
-        rows = [cast(RolloutRecord, json.loads(line)) for line in f]
+    rows = load_rollouts(run_dir)
     sample = random.Random(f"{seed}:{run_dir.name}").sample(rows, min(per_run, len(rows)))
     out: list[dict[str, Any]] = []
     for r in sample:

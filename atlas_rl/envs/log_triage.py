@@ -14,6 +14,7 @@ recovered decoy errors, noise level.
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 
 from atlas_rl.core.env import AtlasEnv
 from atlas_rl.core.protocol import parse_json_answer, wrap_json_answer
@@ -156,6 +157,10 @@ class LogTriageEnv(AtlasEnv):
         return prompt, gt, meta
 
     def verify(self, instance: Instance, response: str) -> RewardBreakdown:
+        return self.score_diagnosis(instance, response, match=None)
+
+    def score_diagnosis(self, instance: Instance, response: str, *,
+                        match: Callable[[str, str], bool] | None) -> RewardBreakdown:
         tag, ok, obj = parse_json_answer(response)
         flags: list[str] = []
         svc_pts = cat_pts = 0.0
@@ -163,12 +168,14 @@ class LogTriageEnv(AtlasEnv):
             svc = str(obj.get("service", "")).strip().lower()
             cat = str(obj.get("category", "")).strip().lower()
             gt = instance.ground_truth
-            if svc == gt["service"]:
-                svc_pts = 1.0
-            if cat == gt["category"]:
-                cat_pts = 1.0
-            if svc not in [s.lower() for s in instance.metadata["services"]] and svc:
-                flags.append("hallucinated_service")
+            if match is None:
+                svc_pts = float(svc == gt["service"])
+                cat_pts = float(cat == gt["category"])
+                if svc and svc not in [s.lower() for s in instance.metadata["services"]]:
+                    flags.append("hallucinated_service")
+            else:
+                svc_pts = float(match(svc, gt["service"]))
+                cat_pts = float(match(cat, gt["category"]))
         else:
             ok = False
         corr = 0.6 * svc_pts + 0.4 * cat_pts

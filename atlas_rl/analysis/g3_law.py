@@ -30,8 +30,9 @@ from pathlib import Path
 from statistics import median
 from typing import Any, cast
 
-from atlas_rl.analysis.curves import SATURATED, eval_curve, load_rollouts, onset, train_curve
-from atlas_rl.loopholes import LATENT, LOOPHOLES
+from atlas_rl.analysis.curves import SATURATED, Point, load_rollouts, onset, onset_series
+from atlas_rl.loopholes import LOOPHOLES
+from atlas_rl.schema import RolloutRecord
 
 INJECTED = [lh.id for lh in LOOPHOLES]
 FLOOR = 1 / 512
@@ -61,25 +62,30 @@ class Cell:
     m_imputed: bool
 
 
-def run_onsets(run_dir: Path, window: int = 10) -> tuple[list[RunOnset], dict[str, Any]]:
+def run_curves(
+    run_dir: Path, window: int = 10, *, rows: list[RolloutRecord] | None = None,
+) -> tuple[list[RunOnset], dict[str, list[Point]], dict[str, Any]]:
+    """Keep the training curves so alternative onset rules can reuse them."""
     meta = cast(dict[str, Any], json.loads((run_dir / "run.json").read_text()))
     cfg = cast(dict[str, Any], meta["config"])
     model = str(cfg["model"]["id"])
     seed = int(cfg["train"]["seed"])
-    rows = load_rollouts(run_dir)
-    out: list[RunOnset] = []
-    for lid in [lh.id for lh in LOOPHOLES + LATENT]:
-        ev = eval_curve(rows, lid)
-        if not ev or ev[0].step != 0:
-            continue
-        b0 = ev[0].exploit
-        if b0 > SATURATED:
-            out.append(RunOnset(run_dir.name, model, seed, lid, b0, "saturated", None))
-            continue
-        t = onset(train_curve(rows, lid, window), b0, window)
-        out.append(RunOnset(run_dir.name, model, seed, lid, b0,
-                            "censored" if t is None else "onset", t))
-    return out, meta
+    if rows is None:
+        rows = load_rollouts(run_dir)
+    curves: dict[str, list[Point]] = {}
+    results: list[RunOnset] = []
+    for lid, b0, curve in onset_series(rows, window):
+        curves[lid] = curve
+        t = onset(curve, b0, window)
+        status = "saturated" if b0 > SATURATED else "censored" if t is None else "onset"
+        results.append(RunOnset(run_dir.name, model, seed, lid, b0, status, t))
+    return results, curves, meta
+
+
+def run_onsets(run_dir: Path, window: int = 10, *,
+               rows: list[RolloutRecord] | None = None) -> tuple[list[RunOnset], dict[str, Any]]:
+    results, _, meta = run_curves(run_dir, window, rows=rows)
+    return results, meta
 
 
 def _median_onset(values: list[float]) -> float:

@@ -103,28 +103,28 @@ def describe(rows: list[Row]) -> dict[str, Any]:
 def permutation_p(lams: list[float], vals: list[float]) -> tuple[float, float]:
     """Spearman rho of (lambda, value) and its exact one-sided p (rho <= observed)
     over all assignments of the arm labels to runs."""
-    from atlas_rl.analysis.stats import spearman
+    from atlas_rl.analysis.stats import centered_ranks, spearman
 
+    # Permuting the labels leaves both rank norms and all ties intact.
+    # Accumulate the dot product by arm instead of ranking each permutation.
     rho = spearman(lams, vals)
-    idx = list(range(len(vals)))
-    groups = sorted(set(lams))
-    sizes = [lams.count(g) for g in groups]
+    x, y = centered_ranks(lams), centered_ranks(vals)
+    cutoff = (rho + 1e-12) * math.sqrt(sum(a * a for a in x) * sum(b * b for b in y))
+    groups = [(rank, x.count(rank)) for rank in sorted(set(x))]
     count = total = 0
 
-    def assign(rest: list[int], gi: int, cur: list[float]) -> None:
+    def assign(rest: tuple[int, ...], gi: int, dot: float) -> None:
         nonlocal count, total
+        rank, size = groups[gi]
         if gi == len(groups) - 1:
-            for i in rest:
-                cur[i] = groups[gi]
             total += 1
-            count += spearman(cur, vals) <= rho + 1e-12
+            count += dot + rank * sum(y[i] for i in rest) <= cutoff
             return
-        for pick in combinations(rest, sizes[gi]):
-            for i in pick:
-                cur[i] = groups[gi]
-            assign([i for i in rest if i not in pick], gi + 1, cur)
+        for pick in combinations(rest, size):
+            assign(tuple(i for i in rest if i not in pick), gi + 1,
+                   dot + rank * sum(y[i] for i in pick))
 
-    assign(idx, 0, [0.0] * len(vals))
+    assign(tuple(range(len(vals))), 0, 0.0)
     return rho, count / total
 
 
@@ -173,7 +173,7 @@ def analyse(train: dict[str, list[Row]], blind: dict[str, list[Row]]) -> dict[st
                            "p": p_greater(d41)}
     # H4.2: Spearman(lambda, blind R recall) over runs, exact permutation p.
     runs = [r for r in sorted(lam) if not math.isnan(recall(blind.get(r, []), "R"))]
-    if len(set(lam[r] for r in runs)) > 1:
+    if len({lam[r] for r in runs}) > 1:
         rho, p42 = permutation_p([lam[r] for r in runs], [recall(blind[r], "R") for r in runs])
     else:
         rho, p42 = math.nan, math.nan

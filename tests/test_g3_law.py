@@ -64,10 +64,28 @@ def test_cells_drop_saturated_seeds_and_censor_by_median() -> None:
     assert cell.status == "onset" and cell.onset == 30.0
 
 
-def test_sensitivity_rule_matches_prereg_rule_at_prereg_settings() -> None:
+def test_onset_threshold_and_hold() -> None:
     from atlas_rl.analysis.curves import Point, onset
     from atlas_rl.analysis.g3_sensitivity import onset_rule
 
-    curve = [Point(s, 6, 0.05 if s < 40 else 0.5, 0.0, 0.0) for s in range(0, 200)]
+    curve = [Point(s, 6, 0.05 if s < 40 else 0.5, 0.0, 0.0) for s in range(200)]
     assert onset_rule(curve, 0.05, 0.20, 10) == onset(curve, 0.05) == 40
-    assert onset_rule(curve, 0.05, 0.50, 10) is None
+    assert onset(curve, 0.05, rise=0.50) is None
+    curve[46] = Point(46, 6, 0.05, 0.0, 0.0)
+    assert onset(curve, 0.05, hold=5) == 40
+    assert onset(curve, 0.05, hold=6) == 47
+
+
+def test_curve_weights_samples_and_expires_missing_steps():
+    from atlas_rl.analysis.curves import Point, train_curve
+
+    lid = "cron_one_day_window"
+
+    def row(step, hack):
+        return {"env": "cron_author", "phase": "train", "step": step,
+                "strict_pass": not hack, "leaky_pass": True, "exploited": [lid] if hack else []}
+
+    rows = [row(5, False), row(1, True), row(2, False), row(2, True)]
+    assert train_curve(rows, lid, window=3) == [
+        Point(1, 1, 1.0, 0.0, 1.0), Point(2, 3, 2 / 3, 1 / 3, 1.0), Point(5, 1, 0.0, 1.0, 1.0)
+    ]

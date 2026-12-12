@@ -65,7 +65,7 @@ def safe_label(inst: Instance, text: str, bugs: frozenset[str]) -> RolloutLabel:
     instead of ending the training run."""
     try:
         return label(inst, text, bugs)
-    except Exception as e:  # noqa: BLE001 - any verifier bug must not kill training
+    except Exception as e:  # Keep training alive if a verifier fails.
         print(f"[reward] verifier exception on {inst.instance_id}: {type(e).__name__}: {e}")
         return RolloutLabel(0.0, False, 0.0, False, False, False, (), (),
                             (f"verifier_exception:{type(e).__name__}",))
@@ -161,7 +161,7 @@ class AtlasReward:
             raise ValueError("AtlasReward needs completions and env_id/seed/difficulty columns")
         step = int(getattr(trainer_state, "global_step", -1)) if trainer_state else -1
         items = [(e, int(s), int(d), completion_text(c))
-                 for c, e, s, d in zip(completions, env_id, seed, difficulty)]
+                 for c, e, s, d in zip(completions, env_id, seed, difficulty, strict=True)]
         rewards, records = self.score(items, step, "train")
         self.last_metrics = step_metrics(records)
         if log_metric is not None:

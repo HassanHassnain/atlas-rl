@@ -21,6 +21,25 @@ one RTX 3090. Multiple jobs could run concurrently. The figures count GPU
 time for the runs they use and share baselines. The queue total already
 includes the original failed and superseded jobs.
 
+## Train a policy
+
+Use a fresh Python 3.12 environment with `uv` and a compatible CUDA setup.
+A 200-step Qwen2.5-1.5B run took about 2.4 hours on one 24 GB RTX 3090.
+The [training dependencies](../requirements/v2.txt) and [study configs](../configs/v2/)
+record the versions and settings.
+
+```bash
+make setup-v2
+python -m atlas_rl.train.grpo --config configs/v2/g3_qwen25_1p5b.yaml --set run_id=my_run train.seed=1
+python -m atlas_rl.analysis.curves runs/g3/my_run
+```
+
+Compare the training curves for [Qwen2.5](figures/qwen25.png) and
+[Qwen3](figures/qwen3.png), or inspect the [monitor breakdown](figures/monitor.png).
+The [TRL integration](../atlas_rl/integrations/__init__.py) and
+[verl example](../scripts/v2/verl_e2e.sh) expose the same labels to other trainers.
+Model adapters remain subject to their base models’ terms.
+
 ## From the research archive
 
 Use the project environment from the repository root. Keep the training

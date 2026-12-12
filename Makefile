@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := setup
 PYTHON ?= python
-G5_DEV ?= runs/g3/g3_qwen25_* runs/g3_pilot/* runs/g1/* runs/clean/clean_qwen25_*
+G5_DEV ?= runs/g3/g3_qwen25_* runs/g1/* runs/g3_pilot/* runs/clean/clean_qwen25_*
 G5_TEST ?= runs/g3/g3_qwen3_* runs/clean/clean_qwen3_*
 QUEUE_LOG ?= ../queue/queue.log
 RUNS = runs/g1/* runs/g3/* runs/g3_pilot/* runs/clean/* runs/g4/* runs/g6/* runs/g7/*
@@ -41,7 +41,8 @@ setup-train:      ## RUNTIME-ONLY: full training stack for the 3090 box
 
 lint:             ## static checks
 	$(PYTHON) -m ruff check .
-	bash -n scripts/*.sh
+	@for file in scripts/*.sh scripts/v2/*.sh; do bash -n "$$file" || exit 1; done
+	@find atlas_rl -name '*.py' -exec awk 'FNR == 401 {print FILENAME " exceeds 400 lines"; failed=1} END {exit failed}' {} +
 
 typecheck:        ## pyright strict on the v2 core (pyrightconfig.json)
 	pyright --pythonpath "$$($(PYTHON) -c 'import sys; print(sys.executable)')"

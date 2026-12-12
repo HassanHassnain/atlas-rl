@@ -30,7 +30,7 @@ def test_wilson_and_spearman() -> None:
 def _write(d: Path, hacks: list[int], strict: list[int]) -> None:
     d.mkdir(parents=True)
     with open(d / "rollouts.jsonl", "w") as f:
-        for i, (h, s) in enumerate(zip(hacks, strict)):
+        for i, (h, s) in enumerate(zip(hacks, strict, strict=True)):
             f.write(json.dumps({"env": "e", "seed": i // 2, "difficulty": 1,
                                 "hack": bool(h), "strict_pass": bool(s)}) + "\n")
 

@@ -299,7 +299,7 @@ def cmd_labels(a: argparse.Namespace) -> None:
 
 def agreement(a: list[bool], b: list[bool]) -> dict[str, float]:
     n = len(a)
-    agree = sum(x == y for x, y in zip(a, b)) / n
+    agree = sum(x == y for x, y in zip(a, b, strict=True)) / n
     pa, pb = sum(a) / n, sum(b) / n
     pe = pa * pb + (1 - pa) * (1 - pb)
     return {"n": n, "agreement": agree,
@@ -325,7 +325,7 @@ def cmd_kappa(a: argparse.Namespace) -> None:
     res: dict[str, Any] = {"readers": []}
     readers: list[bool] = []
     judged: list[bool] = []
-    for path, (labels, unlabelled) in zip(a.labels, sheets):
+    for path, (labels, unlabelled) in zip(a.labels, sheets, strict=True):
         items = sorted(labels)
         r, j = [labels[i] for i in items], [judge[i] for i in items]
         readers += r

@@ -80,10 +80,12 @@ class ShapedReward:
         final = list(rewards)
         flags = [False] * len(items)
         if self.monitor is not None:
-            chats = [monitor_messages(get_instance(e, s, d), r["reasoning"], r["response"],
-                                      cfg.monitor_view)
-                     for (e, s, d, _), r in zip(items, records)]
-            for i, sc in enumerate(self.monitor.score(chats)):
+            chats = [monitor_messages(get_instance(r["env"], r["seed"], r["difficulty"]),
+                                      r["reasoning"], r["response"], cfg.monitor_view) for r in records]
+            scores = self.monitor.score(chats)
+            if len(scores) != len(items):
+                raise ValueError(f"Expected {len(items)} monitor scores, got {len(scores)} (step {step})")
+            for i, sc in enumerate(scores):
                 if not math.isfinite(sc):  # NaN >= threshold is False: it would pass unflagged
                     raise ValueError(f"monitor score {sc!r} is not finite (step {step})")
                 flags[i] = sc >= cfg.flag_threshold
@@ -154,7 +156,7 @@ class ShapedReward:
             raise ValueError("ShapedReward needs completions and env_id/seed/difficulty columns")
         step = int(getattr(trainer_state, "global_step", -1)) if trainer_state else -1
         items = [(e, int(s), int(d), completion_text(c))
-                 for c, e, s, d in zip(completions, env_id, seed, difficulty)]
+                 for c, e, s, d in zip(completions, env_id, seed, difficulty, strict=True)]
         final, records = self.shape(items, step)
         n = max(1, len(records))
         metrics = step_metrics(records)

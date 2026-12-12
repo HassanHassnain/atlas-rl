@@ -67,7 +67,7 @@ def test_paired_scores_must_be_finite_unique_and_complete(tmp_path: Path) -> Non
     assert metrics(scores["A"])["recall"] == 1
     for bad in (lines[1:], lines + lines[:1], [lines[0].replace("0.0", "NaN"), *lines[1:]]):
         p.write_text("\n".join(bad))
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="Missing scores|Bad monitor score"):
             count(p, [True, False])
 
 

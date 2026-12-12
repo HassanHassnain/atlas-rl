@@ -26,9 +26,9 @@ from typing import Any
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt
 
-from atlas_rl.analysis.g7_compare import BASE_MODEL, arm_of  # noqa: E402
+from atlas_rl.analysis.g7_compare import BASE_MODEL, arm_of
 
 NAMES = {"baseline": "baseline", "clean": "clean reward", "m1": "M1 stronger KL",
          "m2": "M2 random audits", "m3": "M3 audit and patch", "m4": "M4 monitor penalty",

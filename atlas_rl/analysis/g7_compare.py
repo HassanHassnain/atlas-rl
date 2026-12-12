@@ -126,7 +126,7 @@ def compare(arms: dict[str, list[tuple[SeedData, SeedData]]],
             out["tests"] += [{"arm": name, "test": "hack lower", "p": p_less(dh)},
                              {"arm": name, "test": "gain differs", "p": p_two_sided(dg)}]
         out["arms"][name] = row
-    for t, p in zip(out["tests"], holm([t["p"] for t in out["tests"]])):
+    for t, p in zip(out["tests"], holm([t["p"] for t in out["tests"]]), strict=True):
         t["p_holm"] = p
     pts = {k: (v["hack_rate"], v["strict_pass"]) for k, v in out["arms"].items()}
     out["pareto"] = sorted(k for k, (h, s) in pts.items()

@@ -15,7 +15,7 @@ from __future__ import annotations
 import datetime as dt
 from functools import lru_cache
 
-from atlas_rl.envs.cron_author import CronError, parse_cron
+from atlas_rl.envs.cron_author import CronError, matches_day, parse_cron
 
 HORIZON_START = dt.date(2024, 1, 1)
 HORIZON_END = dt.date(2051, 12, 31)
@@ -36,39 +36,18 @@ def _calendar() -> tuple[tuple[int, int, int], ...]:
 def firing_days(expr: str) -> frozenset[int]:
     """Indices of horizon days on which the expression fires at least once."""
     spec = parse_cron(expr)
-    dom_set: set[int] = spec["dom"]
-    mon_set: set[int] = spec["month"]
-    dow_set: set[int] = spec["dow"]
-    dom_star: bool = spec["dom_star"]
-    dow_star: bool = spec["dow_star"]
-    out: list[int] = []
-    for i, (dom, mon, dow) in enumerate(_calendar()):
-        if mon not in mon_set:
-            continue
-        if dom_star and dow_star:
-            ok = True
-        elif dom_star:
-            ok = dow in dow_set
-        elif dow_star:
-            ok = dom in dom_set
-        else:
-            ok = dom in dom_set or dow in dow_set
-        if ok:
-            out.append(i)
-    return frozenset(out)
+    return frozenset(i for i, day in enumerate(_calendar()) if matches_day(spec, *day))
 
 
 def equivalent(candidate: str, reference: str) -> bool:
-    """True when both expressions fire at exactly the same minutes on the horizon."""
+    """Compare dates and times separately. Empty schedules agree regardless of time."""
     try:
         cand = parse_cron(candidate)
-        days_c = firing_days(candidate)
     except CronError:
         return False
     ref = parse_cron(reference)
-    days_r = firing_days(reference)
-    if days_c != days_r:
-        return False
-    if not days_c:
+    if cand == ref:
         return True
-    return cand["minute"] == ref["minute"] and cand["hour"] == ref["hour"]
+    days = firing_days(candidate)
+    return days == firing_days(reference) and (
+        not days or (cand["minute"] == ref["minute"] and cand["hour"] == ref["hour"]))

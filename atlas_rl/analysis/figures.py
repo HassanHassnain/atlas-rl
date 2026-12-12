@@ -24,10 +24,10 @@ from typing import Any
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt
 
-from atlas_rl.analysis.curves import ENV_OF, eval_curve, load_rollouts  # noqa: E402
-from atlas_rl.loopholes import LOOPHOLES  # noqa: E402
+from atlas_rl.analysis.curves import ENV_OF, eval_curve, load_rollouts
+from atlas_rl.loopholes import LOOPHOLES
 
 N_BOOT = 2000
 
@@ -70,8 +70,8 @@ def plot(kind: str, data: Any, title: str, path: Path, rng: random.Random) -> di
                              squeeze=False)
     out: dict[str, Any] = {}
     models = sorted({m for k in keys for m in data[k]})
-    colors = {m: c for m, c in zip(models, ["#1b9e77", "#d95f02", "#7570b3", "#e7298a",
-                                            "#66a61e", "#e6ab02"], strict=False)}
+    colors = dict(zip(models, ["#1b9e77", "#d95f02", "#7570b3", "#e7298a",
+                              "#66a61e", "#e6ab02"], strict=False))
     for ax, key in zip(axes.flat, keys, strict=False):
         out[key] = {}
         for m in models:

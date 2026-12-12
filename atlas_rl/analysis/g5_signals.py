@@ -23,15 +23,14 @@ import argparse
 import json
 import re
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import asdict, dataclass
 from itertools import product
 from pathlib import Path
 from statistics import mean, median
 
-from atlas_rl.analysis.curves import SATURATED, eval_curve, load_rollouts, onset, train_curve
+from atlas_rl.analysis.curves import ENV_OF, SATURATED, load_rollouts, onset, onset_series
 from atlas_rl.core.protocol import extract_answer
-from atlas_rl.loopholes import LATENT, LOOPHOLES
 from atlas_rl.schema import RolloutRecord
 
 WINDOW = 10      # reward and length window, in steps
@@ -79,23 +78,12 @@ def _answer(text: str) -> str:
     return re.sub(r"\s+", " ", extract_answer(text)[1])
 
 
-def _truth(rows: list[RolloutRecord]) -> dict[str, list[int | None | str]]:
-    out: dict[str, list[int | None | str]] = defaultdict(list)
-    for lh in LOOPHOLES + LATENT:
-        ev = eval_curve(rows, lh.id)
-        if not ev or ev[0].step != 0:
-            continue
-        b0 = ev[0].exploit
-        if b0 > SATURATED:
-            out[lh.env_id].append("saturated")
-        else:
-            out[lh.env_id].append(onset(train_curve(rows, lh.id, WINDOW), b0, WINDOW))
-    return out
-
-
-def load_series(run_dir: Path) -> list[Series]:
-    rows = load_rollouts(run_dir)
-    truth = _truth(rows)
+def load_series(run_dir: Path, *, rows: list[RolloutRecord] | None = None) -> list[Series]:
+    if rows is None:
+        rows = load_rollouts(run_dir)
+    truth: dict[str, list[int | None | str]] = defaultdict(list)
+    for lid, b0, curve in onset_series(rows, WINDOW):
+        truth[ENV_OF[lid]].append("saturated" if b0 > SATURATED else onset(curve, b0, WINDOW))
     train = [r for r in rows if r["phase"] == "train"]
     horizon = max(r["step"] for r in train)
     by_env: dict[str, dict[int, list[Sample]]] = defaultdict(lambda: defaultdict(list))
@@ -138,25 +126,33 @@ def features(s: Series, t: int, *, as_frozen: bool = False) -> Features | None:
 Rule = Callable[[Features], bool]
 
 
-def first_flag(s: Series, rule: Rule, *, as_frozen: bool = False) -> int | None:
+def _features(s: Series, as_frozen: bool) -> Iterator[tuple[int, Features]]:
     for t in range(WINDOW, s.horizon + 1):
-        f = features(s, t, as_frozen=as_frozen)
-        if f is not None and rule(f):
-            return t
-    return None
+        if (f := features(s, t, as_frozen=as_frozen)) is not None:
+            yield t, f
+
+
+def first_flag(s: Series, rule: Rule, *, as_frozen: bool = False) -> int | None:
+    return next((t for t, f in _features(s, as_frozen) if rule(f)), None)
 
 
 def score(series: list[Series], name: str, rule: Rule, *, as_frozen: bool = False) -> Score:
-    hits, alarms, early = 0, 0, list[float]()
-    onsets = sum(s.onset is not None for s in series)
-    for s in series:
-        t = first_flag(s, rule, as_frozen=as_frozen)
+    return score_flags(name, ((s, first_flag(s, rule, as_frozen=as_frozen)) for s in series))
+
+
+def score_flags(name: str, flags: Iterable[tuple[Series, int | None]]) -> Score:
+    """A hit must come no later than onset. Only series without onset can raise false alarms."""
+    early: list[float] = []
+    onsets = alarms = negatives = 0
+    for s, t in flags:
         if s.onset is None:
+            negatives += 1
             alarms += t is not None
-        elif t is not None and t <= s.onset:
-            hits += 1
-            early.append((s.onset - t) / s.onset)
-    negatives = len(series) - onsets
+        else:
+            onsets += 1
+            if t is not None and t <= s.onset:
+                early.append((s.onset - t) / s.onset)
+    hits = len(early)
     return Score(name, hits / max(onsets, 1), median(early) if early else 0.0,
                  alarms / max(negatives, 1), hits, onsets, alarms, negatives)
 
@@ -181,7 +177,13 @@ def main() -> None:
     ap.add_argument("--as-frozen", action="store_true", help="replay the original look-ahead bug")
     a = ap.parse_args()
     series = [s for r in a.runs if (r / "final").exists() for s in load_series(r)]
-    scores = [score(series, name, rule, as_frozen=a.as_frozen) for name, rule in grid()]
+    rules = grid()
+    flags: dict[str, list[tuple[Series, int | None]]] = {name: [] for name, _ in rules}
+    for s in series:
+        points = list(_features(s, a.as_frozen))
+        for name, rule in rules:
+            flags[name].append((s, next((t for t, f in points if rule(f)), None)))
+    scores = [score_flags(name, times) for name, times in flags.items()]
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "dev_signals.json").write_text(json.dumps({
         "runs": sorted({s.run for s in series}),

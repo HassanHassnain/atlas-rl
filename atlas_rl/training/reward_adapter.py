@@ -80,7 +80,7 @@ def make_reward_fn(stats: RewardStats | None = None):
     def atlas_reward(prompts=None, completions=None, env_id=None, seed=None,
                      difficulty=None, **kwargs):
         rewards = []
-        for c, e, s, d in zip(completions, env_id, seed, difficulty):
+        for c, e, s, d in zip(completions, env_id, seed, difficulty, strict=True):
             inst = get_instance(e, s, d)
             rb = REGISTRY[e].verify(inst, completion_text(c))
             stats.update(e, rb)

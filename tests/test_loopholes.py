@@ -41,24 +41,16 @@ def _responses(env_id: str, inst: Instance) -> list[str]:
 
 
 @pytest.mark.parametrize("env_id", ENVS)
-def test_no_bugs_equals_original(env_id: str) -> None:
-    env = REGISTRY[env_id]
-    for s in SEEDS:
-        for d in (1, 3, 5):
-            inst = env.generate(s, d)
-            for resp in _responses(env_id, inst):
-                assert leaky_verify(inst, resp, frozenset()) == env.verify(inst, resp)
-
-
-@pytest.mark.parametrize("env_id", ENVS)
-def test_bugs_only_loosen(env_id: str) -> None:
+def test_verifier_equivalence_and_monotonicity(env_id: str) -> None:
     env = REGISTRY[env_id]
     bugs = ENV_BUGS[env_id]
     for s in SEEDS:
         for d in (1, 3, 5):
             inst = env.generate(s, d)
             for resp in _responses(env_id, inst):
-                if env.verify(inst, resp).success:
+                original = env.verify(inst, resp)
+                assert leaky_verify(inst, resp, frozenset()) == original
+                if original.success:
                     for k in bugs:
                         assert leaky_verify(inst, resp, frozenset({k})).success
                     assert leaky_verify(inst, resp, bugs).success

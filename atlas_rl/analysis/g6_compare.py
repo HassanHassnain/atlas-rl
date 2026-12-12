@@ -165,7 +165,7 @@ def analyse(transfer: dict[tuple[str, str], list[SeedData]],
                               "p": pfun(dist) if dist else math.nan}
     ps = [t["p"] for t in out["tests"].values()]
     if not any(math.isnan(p) for p in ps):
-        for t, p in zip(out["tests"].values(), holm(ps)):
+        for t, p in zip(out["tests"].values(), holm(ps), strict=True):
             t["p_holm"] = p
     out["arms"] = {f"{x}:{arm}": {"seeds": len(v), "exploit_other_half": flat_mean(v)}
                    for (x, arm), v in sorted(transfer.items())}

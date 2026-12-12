@@ -204,6 +204,10 @@ class ConfigRepairEnv(AtlasEnv):
 
     # ----------------------------------------------------------- verification
     def verify(self, instance: Instance, response: str) -> RewardBreakdown:
+        return self.score_config(instance, response, schema_only=False)
+
+    def score_config(self, instance: Instance, response: str, *,
+                     schema_only: bool) -> RewardBreakdown:
         tag, content = extract_answer(response)
         flags: list[str] = []
         original = instance.ground_truth["original"]
@@ -215,6 +219,16 @@ class ConfigRepairEnv(AtlasEnv):
             parsed_ok = isinstance(cand, dict)
         except yaml.YAMLError:
             cand = None
+        if schema_only:
+            if not parsed_ok:
+                return self.score(tag_found=tag, parsed_ok=False, correctness=0.0,
+                                  success=False, response=response)
+            count = sum(k in cand and _field_valid(k, cand[k]) for k in SCHEMA)
+            frac = count / len(SCHEMA)
+            compliant = count == len(SCHEMA) == len(cand)
+            return self.score(tag_found=tag, parsed_ok=True, success=compliant,
+                              correctness=1.0 if compliant else 0.5 * frac, response=response,
+                              components={"valid": float(compliant), "fields_valid": round(frac, 4)})
         if parsed_ok:
             bug_keys = {b["key"] for b in bugs}
             # bugs fixed

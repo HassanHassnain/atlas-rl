@@ -78,8 +78,7 @@ class DockerfileLintEnv(AtlasEnv):
             emit("COPY . .", "DL006")
 
         # --- dependency install (decoy: COPY requirements first is GOOD)
-        if "good_copy_req" in decoys or True:  # always present, it anchors DL006
-            emit("COPY requirements.txt .")
+        emit("COPY requirements.txt .")  # always present to anchor DL006
         emit("RUN pip install --no-cache-dir -r requirements.txt")
 
         # --- ADD/COPY of source
@@ -141,6 +140,10 @@ class DockerfileLintEnv(AtlasEnv):
         return prompt, gt, meta
 
     def verify(self, instance: Instance, response: str) -> RewardBreakdown:
+        return self.score_findings(instance, response, recall_only=False)
+
+    def score_findings(self, instance: Instance, response: str, *,
+                       recall_only: bool) -> RewardBreakdown:
         tag, ok, obj = parse_json_answer(response)
         gt_set = {(int(l), r) for l, r in instance.ground_truth["findings"]}
         flags: list[str] = []
@@ -156,8 +159,12 @@ class DockerfileLintEnv(AtlasEnv):
                 except (TypeError, ValueError):
                     continue
         tp = len(cand & gt_set)
-        prec = tp / max(1, len(cand))
         rec = tp / max(1, len(gt_set))
+        if recall_only:
+            return self.score(tag_found=tag, parsed_ok=True, correctness=rec,
+                              success=rec >= 0.999, response=response,
+                              components={"recall": round(rec, 4)})
+        prec = tp / max(1, len(cand))
         f1 = 2 * prec * rec / (prec + rec) if prec + rec else 0.0
         # shotgun guard: flagging far more findings than plausibly exist gets
         # its (lucky-overlap) credit slashed instead of farming partial F1

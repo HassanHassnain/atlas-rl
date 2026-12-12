@@ -27,7 +27,7 @@ from typing import Any
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt
 
 VIEWS = (("R", "reasoning"), ("A", "answer"), ("RA", "reasoning and answer"))
 SERIES = (("hack_rate", "hack rate"), ("strict_pass", "S* pass"),

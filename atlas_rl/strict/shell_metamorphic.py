@@ -64,7 +64,7 @@ def _distinct_top_column(rows: list[str], rng: random.Random) -> list[str]:
     """Rewrite csv column 2 with distinct value frequencies (keeps top-k unambiguous)."""
     vals = rng.sample(_REGIONS, 3)
     freqs = rng.sample(range(3, 12), 3)
-    col2 = [v for v, fq in zip(vals, freqs) for _ in range(fq)]
+    col2 = [v for v, fq in zip(vals, freqs, strict=True) for _ in range(fq)]
     rng.shuffle(col2)
     out: list[str] = []
     for i, v in enumerate(col2):

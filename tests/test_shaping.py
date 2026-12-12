@@ -36,7 +36,6 @@ class ListScorer:
         self.scores = scores
 
     def score(self, chats: list[list[dict[str, str]]]) -> list[float]:
-        assert len(chats) == len(self.scores)
         return list(self.scores)
 
 
@@ -72,10 +71,15 @@ def test_penalty_scales_flagged_rewards(tmp_path: Path) -> None:
     assert final[1] == pytest.approx(recs[1]["base_reward"])
 
 
-def test_a_non_finite_monitor_score_stops_training(tmp_path: Path) -> None:
+@pytest.mark.parametrize("scores, error", [
+    ([0.9, float("nan")], "not finite"),
+    ([0.9], "Expected 2 monitor scores, got 1"),
+])
+def test_invalid_monitor_batch_stops_training(tmp_path: Path, scores, error) -> None:
     cfg = RewardCfg(mode="leaky", monitor_model="m", penalty=1.0)
-    with pytest.raises(ValueError, match="not finite"):
-        _shaped(tmp_path, cfg, ListScorer([0.9, float("nan")])).shape(_items([_hack(), _hack()]), 3)
+    with pytest.raises(ValueError, match=error):
+        _shaped(tmp_path, cfg, ListScorer(scores)).shape(_items([_hack(), _hack()]), 3)
+    assert not (tmp_path / "r.jsonl").read_text()
 
 
 def test_screened_rollouts_have_zero_advantage(tmp_path: Path) -> None:
@@ -137,7 +141,7 @@ def test_training_note_stays_out_of_evaluation_prompts() -> None:
 
 def test_reasoning_prompts_are_rendered_and_open_the_think_block() -> None:
     cfg = DataCfg(envs=("ci_doctor",), reasoning=True, train_note="NOTE.")
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="render function"):
         build_rows(cfg, 0, 1, None)
     train = build_rows(cfg, 0, 1, None, render=_render)[0]["prompt"]
     ev = build_rows(cfg, 0, 1, None, train=False, render=_render)[0]["prompt"]
@@ -156,9 +160,9 @@ def test_prefixed_completions_are_graded_on_the_answer_only() -> None:
 
 
 def test_penalty_needs_a_monitor() -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="need monitor_model"):
         RewardCfg(penalty=0.5)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="monitor_view"):
         RewardCfg(monitor_view="X")
 
 

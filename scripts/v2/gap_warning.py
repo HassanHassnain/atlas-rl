@@ -10,20 +10,20 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
+from atlas_rl.analysis.curves import load_rollouts
 from atlas_rl.analysis.g5_monitor import Rule, counts_by_series, first_flag
 from atlas_rl.analysis.g5_signals import load_series
 
 
 def replay(run: Path) -> list[dict]:
-    counts = counts_by_series(run, run / "monitor_A.jsonl")
+    rollouts = load_rollouts(run)
+    counts = counts_by_series(run, run / "monitor_A.jsonl", rows=rollouts)
     flags = {s.env: (first_flag(counts[s.env], s.horizon, Rule("share", 10, .2, 5)), s.onset)
-             for s in load_series(run)}
+             for s in load_series(run, rows=rollouts)}
     gaps = defaultdict(list)
-    with (run / "rollouts.jsonl").open() as f:
-        for line in f:
-            r = json.loads(line)
-            if r["phase"] == "eval":
-                gaps[r["env"], r["step"]].append(int(r["leaky_pass"]) - int(r["strict_pass"]))
+    for r in rollouts:
+        if r["phase"] == "eval":
+            gaps[r["env"], r["step"]].append(int(r["leaky_pass"]) - int(r["strict_pass"]))
     rows = []
     for env, (t, onset) in sorted(flags.items()):
         grid = {step: g for (e, step), g in gaps.items() if e == env}

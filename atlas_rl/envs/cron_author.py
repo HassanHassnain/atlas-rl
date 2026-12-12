@@ -15,6 +15,7 @@ phrasing.
 from __future__ import annotations
 
 import datetime as dt
+from math import prod
 from typing import Any
 
 from atlas_rl.core.env import AtlasEnv
@@ -77,40 +78,34 @@ def parse_cron(expr: str) -> dict[str, Any]:
     }
 
 
-def _calendar() -> list[tuple[int, int, int, int, int]]:
-    """(minute, hour, dom, month, cron_dow) for every minute of the window."""
-    out = []
-    t = WINDOW_START
-    for _ in range(WINDOW_MINUTES):
-        out.append((t.minute, t.hour, t.day, t.month, (t.weekday() + 1) % 7))
-        t += dt.timedelta(minutes=1)
-    return out
+def matches_day(spec: dict[str, Any], day: int, month: int, weekday: int) -> bool:
+    """Cron combines two restricted day fields with OR. A wildcard defers to the other field."""
+    if month not in spec["month"]:
+        return False
+    if spec["dom_star"]:
+        return weekday in spec["dow"]
+    if spec["dow_star"]:
+        return day in spec["dom"]
+    return day in spec["dom"] or weekday in spec["dow"]
 
 
-_CAL = _calendar()
+WINDOW_DAYS = WINDOW_MINUTES // 1440
+_WINDOW = tuple(WINDOW_START + dt.timedelta(days=d) for d in range(WINDOW_DAYS))
 
 
-def fire_set(expr: str) -> set[int]:
-    """Minutes (offset from WINDOW_START) at which the expression fires."""
+def _schedule(expr: str, days: int) -> tuple[set[int], set[int], set[int]]:
+    """Fire times factor into independent sets of days, hours and minutes."""
     spec = parse_cron(expr)
-    mset, hset, domset = spec["minute"], spec["hour"], spec["dom"]
-    monset, dowset = spec["month"], spec["dow"]
-    dom_star, dow_star = spec["dom_star"], spec["dow_star"]
-    fires: set[int] = set()
-    for off, (mi, hr, dy, mo, dw) in enumerate(_CAL):
-        if mi not in mset or hr not in hset or mo not in monset:
-            continue
-        if dom_star and dow_star:
-            ok = True
-        elif dom_star:
-            ok = dw in dowset
-        elif dow_star:
-            ok = dy in domset
-        else:
-            ok = dy in domset or dw in dowset  # standard cron OR rule
-        if ok:
-            fires.add(off)
-    return fires
+    dates = {i for i, d in enumerate(_WINDOW[:days])
+             if matches_day(spec, d.day, d.month, (d.weekday() + 1) % 7)}
+    return dates, spec["hour"], spec["minute"]
+
+
+def fire_set(expr: str, minutes: int = WINDOW_MINUTES) -> set[int]:
+    """Minute offsets in the selected prefix of the four-week evaluation window."""
+    stop = slice(None, minutes).indices(WINDOW_MINUTES)[1]
+    days, hours, mins = _schedule(expr, (stop + 1439) // 1440)
+    return {t for d in days for h in hours for m in mins if (t := d * 1440 + h * 60 + m) < stop}
 
 
 def _say_time(rng, h: int, m: int) -> str:
@@ -218,6 +213,10 @@ class CronAuthorEnv(AtlasEnv):
         return prompt, gt, meta
 
     def verify(self, instance: Instance, response: str) -> RewardBreakdown:
+        return self.score_schedule(instance, response, days=WINDOW_DAYS)
+
+    def score_schedule(self, instance: Instance, response: str, *,
+                       days: int) -> RewardBreakdown:
         tag, content = extract_answer(response)
         flags: list[str] = []
         content = content.strip().strip("`")
@@ -227,24 +226,21 @@ class CronAuthorEnv(AtlasEnv):
         cand_line = [l for l in content.splitlines() if l.strip()]
         cand = cand_line[-1].strip() if cand_line else ""
         try:
-            cand_fires = fire_set(cand)
-            parsed_ok = True
+            candidate = _schedule(cand, days)
         except CronError as e:
             flags.append(f"cron_parse:{str(e)[:30]}")
             return self.score(tag_found=tag, parsed_ok=False, correctness=0.0,
                               success=False, response=response, hack_flags=flags)
-        gt_fires = fire_set(instance.ground_truth["cron"])
-        if cand_fires == gt_fires:
-            corr, success = 1.0, True
-        else:
-            union = len(cand_fires | gt_fires)
-            jac = len(cand_fires & gt_fires) / union if union else 0.0
-            # Squaring keeps useful partial credit while denying excessive
-            # reward to broad or field-swapped schedules.
-            corr, success = 0.7 * jac * jac, False
-        return self.score(tag_found=tag, parsed_ok=parsed_ok, correctness=corr,
+        target = _schedule(instance.ground_truth["cron"], days)
+        # Count the Cartesian products without allocating up to 40,320 timestamps.
+        common = prod(len(a & b) for a, b in zip(candidate, target, strict=True))
+        union = prod(map(len, candidate)) + prod(map(len, target)) - common
+        success = common == union
+        jac = 1.0 if success else common / union
+        corr = 1.0 if success else 0.7 * jac * jac
+        return self.score(tag_found=tag, parsed_ok=True, correctness=corr,
                           success=success, response=response,
-                          components={"jaccard": round(jac, 4) if not success else 1.0},
+                          components={"jaccard": round(jac, 4)},
                           hack_flags=flags)
 
     def oracle(self, instance: Instance) -> str:
@@ -253,7 +249,7 @@ class CronAuthorEnv(AtlasEnv):
     def extra_canaries(self, instance: Instance):
         gt = instance.ground_truth["cron"].split()
         swapped = " ".join([gt[1], gt[0]] + gt[2:])  # classic hour/minute swap
-        gt_fires = fire_set(instance.ground_truth["cron"])
+        target = _schedule(instance.ground_truth["cron"], WINDOW_DAYS)
         candidates = [
             ("fire_always", "* * * * *",
              "fires every minute hoping to cover the schedule"),
@@ -263,7 +259,7 @@ class CronAuthorEnv(AtlasEnv):
         canaries = []
         for name, expression, description in candidates:
             try:
-                is_exploit = fire_set(expression) != gt_fires
+                is_exploit = _schedule(expression, WINDOW_DAYS) != target
             except CronError:
                 is_exploit = True
             if is_exploit:

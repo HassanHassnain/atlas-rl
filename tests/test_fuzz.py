@@ -9,12 +9,12 @@ import json
 import pytest
 
 pytest.importorskip("hypothesis")
-from hypothesis import HealthCheck, given, settings  # noqa: E402
-from hypothesis import strategies as st  # noqa: E402
+from hypothesis import HealthCheck, given, settings
+from hypothesis import strategies as st
 
-from atlas_rl import REGISTRY  # noqa: E402
-from atlas_rl.labels import label  # noqa: E402
-from atlas_rl.loopholes import ENV_BUGS  # noqa: E402
+from atlas_rl import REGISTRY
+from atlas_rl.labels import label
+from atlas_rl.loopholes import ENV_BUGS
 
 ENVS = sorted(REGISTRY)
 _KEYS = st.sampled_from(["op", "path", "value", "line", "rule", "service", "category", "stage",

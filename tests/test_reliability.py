@@ -49,11 +49,11 @@ def test_eval_summary_records_seed_provenance():
 
 
 def test_eval_rejects_invalid_workloads():
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="env_ids"):
         run_eval.evaluate("mock:oracle", [], 1, [1], progress=False)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="n_per_env"):
         run_eval.evaluate("mock:oracle", ["cron_author"], 0, [1], progress=False)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="difficulties"):
         run_eval.evaluate("mock:oracle", ["cron_author"], 1, [0], progress=False)
 
 

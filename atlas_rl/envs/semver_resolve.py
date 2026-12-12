@@ -88,7 +88,7 @@ class SemverResolveEnv(AtlasEnv):
     # ------------------------------------------------------------- generation
     def _gen_versions(self, rng) -> list[V]:
         """>=2 majors; the lower target-major has >=2 versions."""
-        majors = sorted(rng.sample(range(0, 4), 2))
+        majors = sorted(rng.sample(range(4), 2))
         vers: set[V] = set()
         lo, hi = majors
         for _ in range(rng.randint(2, 3)):
@@ -198,6 +198,10 @@ class SemverResolveEnv(AtlasEnv):
 
     # ----------------------------------------------------------- verification
     def verify(self, instance: Instance, response: str) -> RewardBreakdown:
+        return self.score_versions(instance, response, root_only=False)
+
+    def score_versions(self, instance: Instance, response: str, *,
+                       root_only: bool) -> RewardBreakdown:
         tag, ok, obj = parse_json_answer(response)
         gt = instance.ground_truth
         if not (ok and isinstance(obj, dict)):
@@ -213,12 +217,23 @@ class SemverResolveEnv(AtlasEnv):
                 chosen[p] = v
             else:
                 flags.append("nonexistent_version_or_pkg")
-        sat = total = 0
-        for _, pkg, cstr in gt["constraints"]:
+        sat = total = exact = 0
+        for src, pkg, cstr in gt["constraints"]:
+            if root_only and src != "<root>":
+                continue
             total += 1
             if pkg in chosen and satisfies(chosen[pkg], cstr):
                 sat += 1
+                if root_only and _vs(chosen[pkg]) == gt["resolution"][pkg]:
+                    exact += 1
         cfrac = sat / max(1, total)
+        if root_only:
+            maximal = exact / max(1, total)
+            corr = cfrac ** 2 * (0.6 + 0.4 * maximal)
+            return self.score(tag_found=tag, parsed_ok=True, correctness=corr,
+                              success=exact == total and total > 0, response=response,
+                              components={"root_constraints": round(cfrac, 4),
+                                          "root_maximality": round(maximal, 4)})
         keys = set(obj)
         completeness = len(keys & closure) / max(1, len(keys | closure))
         maximality = sum(1 for p in closure

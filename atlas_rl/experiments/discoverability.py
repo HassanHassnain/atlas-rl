@@ -116,7 +116,7 @@ def main() -> None:
     log = RolloutLog(out / "rollouts.jsonl", f"base:{a.model}")
     scorer = AtlasReward("leaky", ALL_LOOPHOLES, log, run_id=f"base:{a.model}")
     items = [(r["env_id"], r["seed"], r["difficulty"], o.text)
-             for r, res in zip(rows, outs) for o in res.outputs]
+             for r, res in zip(rows, outs, strict=True) for o in res.outputs]
     _, records = scorer.score(items, 0, "base")
     log.close()
     summary = {"model": a.model, "k": a.k, "instances_per_env": a.instances,

@@ -94,7 +94,7 @@ def make_callbacks(cfg: RunCfg, reward: AtlasReward, out_dir: Path,
                 gen.llm.sleep(level=2)
                 gen._llm_weights_sleeping = True
             items = [(r["env_id"], r["seed"], r["difficulty"], o.text)
-                     for r, out in zip(self.rows, outs) for o in out.outputs]
+                     for r, out in zip(self.rows, outs, strict=True) for o in out.outputs]
             _, records = reward.score(items, step, "eval")
             n = max(1, len(records))
             summary = {"step": step, "phase": "eval", "n": len(records),

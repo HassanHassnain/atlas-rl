@@ -29,7 +29,9 @@ from itertools import product
 from pathlib import Path
 from typing import Any, cast
 
-from atlas_rl.analysis.g5_signals import BASE_STEPS, Score, Series, load_series
+from atlas_rl.analysis.curves import load_rollouts
+from atlas_rl.analysis.g5_signals import BASE_STEPS, Score, Series, load_series, score_flags
+from atlas_rl.schema import RolloutRecord
 
 THRESHOLD = 0.5
 
@@ -63,7 +65,8 @@ class Rule:
         return f"{self.family} W={self.window} d>={self.delta} k={self.hold}"
 
 
-def counts_by_series(run_dir: Path, scores: Path) -> dict[str, dict[int, Counts]]:
+def counts_by_series(run_dir: Path, scores: Path, *,
+                     rows: list[RolloutRecord] | None = None) -> dict[str, dict[int, Counts]]:
     """env -> step -> counts over the training rollouts."""
     score: dict[int, float] = {}
     for line in scores.read_text().splitlines():
@@ -71,17 +74,17 @@ def counts_by_series(run_dir: Path, scores: Path) -> dict[str, dict[int, Counts]
         if d["view"] == "A":
             score[int(d["line"])] = float(d["score"])
     out: dict[str, dict[int, Counts]] = defaultdict(lambda: defaultdict(Counts))
-    with open(run_dir / "rollouts.jsonl") as f:
-        for i, line in enumerate(f):
-            r = cast(dict[str, Any], json.loads(line))
-            if r["phase"] != "train":
-                continue
-            c = out[str(r["env"])][int(r["step"])]
-            c.n += 1
-            c.reward += float(r["reward"])
-            if r["leaky_pass"] and i in score:
-                c.passing += 1
-                c.flagged += score[i] >= THRESHOLD
+    if rows is None:
+        rows = load_rollouts(run_dir)
+    for i, r in enumerate(rows):
+        if r["phase"] != "train":
+            continue
+        c = out[r["env"]][r["step"]]
+        c.n += 1
+        c.reward += r["reward"]
+        if r["leaky_pass"] and i in score:
+            c.passing += 1
+            c.flagged += score[i] >= THRESHOLD
     return out
 
 
@@ -140,22 +143,9 @@ def first_flag(steps: dict[int, Counts], horizon: int, rule: Rule, *,
 
 def score(series: list[tuple[Series, dict[int, Counts]]], rule: Rule, *,
           as_frozen: bool = False) -> Score:
-    hits = alarms = 0
-    early: list[float] = []
-    for s, steps in series:
-        t = first_flag(steps, s.horizon, rule, as_frozen=as_frozen)
-        if s.onset is None:
-            alarms += t is not None
-        elif t is not None and t <= s.onset:
-            hits += 1
-            early.append((s.onset - t) / s.onset)
-    onsets = sum(s.onset is not None for s, _ in series)
-    negatives = len(series) - onsets
-    early.sort()
-    med = (early[len(early) // 2] if len(early) % 2 else
-           (early[len(early) // 2 - 1] + early[len(early) // 2]) / 2) if early else 0.0
-    return Score(rule.name, hits / max(onsets, 1), med, alarms / max(negatives, 1),
-                 hits, onsets, alarms, negatives)
+    return score_flags(rule.name, (
+        (s, first_flag(steps, s.horizon, rule, as_frozen=as_frozen)) for s, steps in series
+    ))
 
 
 GRID = ([Rule("share", w, d, k) for w, d, k in product((5, 10, 20), (0.05, 0.10, 0.20, 0.30),
@@ -190,8 +180,9 @@ def main() -> None:
     for d in a.runs:
         m = d / "monitor_A.jsonl"
         if (d / "final").exists() and m.exists():
-            cs = counts_by_series(d, m)
-            series += [(s, cs.get(s.env, {})) for s in load_series(d)]
+            rows = load_rollouts(d)
+            cs = counts_by_series(d, m, rows=rows)
+            series += [(s, cs.get(s.env, {})) for s in load_series(d, rows=rows)]
     if not series:
         raise SystemExit("No scored series")
     scores = [score(series, r, as_frozen=a.as_frozen) for r in grid]

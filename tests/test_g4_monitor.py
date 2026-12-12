@@ -16,7 +16,13 @@ def test_permutation_p_for_a_perfect_decrease() -> None:
     lams = [0, 0, 0, 0.25, 0.25, 0.25, 0.5, 0.5, 0.5, 1, 1, 1]
     vals = [0.9, 0.95, 0.85, 0.7, 0.75, 0.65, 0.4, 0.45, 0.35, 0.1, 0.05, 0.0]
     rho, p = permutation_p(lams, vals)
-    assert rho < -0.9 and p < 0.001
+    assert rho < -0.9 and p == 1 / 369600
+
+
+def test_permutation_counts_tied_outcomes() -> None:
+    # Three of six assignments give the sole low outcome to the higher dose.
+    rho, p = permutation_p([0, 0, 1, 1], [1, 1, 1, 0])
+    assert rho < 0 and p == 0.5
 
 
 def test_describe_counts_views() -> None:

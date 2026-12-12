@@ -142,7 +142,7 @@ def main() -> None:
     scorer = AtlasReward("leaky", tuple(a.loopholes), log, run_id=st["run_id"],
                          prefix=THINK_OPEN if st["reasoning"] else "")
     items = [(r["env_id"], r["seed"], r["difficulty"], o.text)
-             for r, res in zip(rows, outs) for o in res.outputs]
+             for r, res in zip(rows, outs, strict=True) for o in res.outputs]
     _, records = scorer.score(items, st["step"], a.split)
     log.close()
     summary = {"settings": st, "split": a.split, "seed_base": base, "per_env": a.per_env,

@@ -8,8 +8,8 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-from matplotlib.ticker import PercentFormatter  # noqa: E402
+import matplotlib.pyplot as plt
+from matplotlib.ticker import PercentFormatter
 
 INK, GREY, TEAL, RED, BLUE = "#142e42", "#546979", "#00796b", "#b54229", "#295da5"
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10, "text.color": INK,
@@ -39,7 +39,7 @@ def headline(root, out):
     ax.set_xlabel("Penalty weight on the reasoning monitor’s flag", labelpad=10, x=.36)
     for v, name, color, marker in (("A", "Answer recall", BLUE, "s"), ("hack", "Hack rate", TEAL, "o"),
                                    ("R", "Reasoning recall", RED, "D")):
-        def get(row):
+        def get(row, v=v):
             return row["hack_rate"] if v == "hack" else row[v]["recall"]
         x = [float(k) for k in current["arms"]]
         y = [get(row) for row in current["arms"].values()]
@@ -67,7 +67,7 @@ def onset(root, out):
     fig.text(.043, .91, "Both forecasts called the onset too early for censored cases", size=16, weight="bold")
     fig.text(.043, .85, "Each point is a held-out model and loophole. The shaded area counts as a correct prediction.",
              color=GREY)
-    for ax, method, title, color in zip(axs, ["predicted", "null"], ["Fitted law", "Constant baseline"], [BLUE, TEAL]):
+    for ax, method, title, color in zip(axs, ["predicted", "null"], ["Fitted law", "Constant baseline"], [BLUE, TEAL], strict=True):
         ax.set(xlim=(0, 241), ylim=(0, 150), xticks=[20, 60, 100, 140, 180, 222],
                xticklabels=["20", "60", "100", "140", "180", "None"], yticks=[0, 25, 50, 75, 100, 125, 150])
         style(ax)

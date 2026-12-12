@@ -92,7 +92,7 @@ def plot(matrix: dict, env_ids: list[str], out_png: str) -> bool:
         2, 1, figsize=(1.1 * len(env_ids) + 2, 1.2 * len(names) + 4))
     for ax, key, title in zip(
             axes, ("pass1_by_env", "reward_by_env"),
-            ("Strict pass@1", "Mean verifier reward")):
+            ("Strict pass@1", "Mean verifier reward"), strict=True):
         data = [[matrix[n][key].get(e, 0.0) for e in env_ids] for n in names]
         im = ax.imshow(data, vmin=0, vmax=1, cmap="viridis", aspect="auto")
         ax.set_xticks(range(len(env_ids)), env_ids, rotation=30, ha="right", fontsize=8)

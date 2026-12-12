@@ -27,7 +27,7 @@ def _response(oracle: str) -> st.SearchStrategy[str]:
 
 
 @pytest.mark.parametrize("env_id", ENVS)
-@settings(max_examples=25, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+@settings(max_examples=40, deadline=None, suppress_health_check=[HealthCheck.too_slow])
 @given(seed=st.integers(0, 10**6), difficulty=st.integers(1, 5), data=st.data())
 def test_scoring_is_deterministic(env_id: str, seed: int, difficulty: int,
                                   data: st.DataObject) -> None:
@@ -36,19 +36,10 @@ def test_scoring_is_deterministic(env_id: str, seed: int, difficulty: int,
     resp = data.draw(_response(env.oracle(inst)))
     again = env.generate(seed, difficulty)
     bugs = ENV_BUGS[env_id]
-    assert env.verify(inst, resp) == env.verify(again, resp)
+    original = env.verify(inst, resp)
+    strict = strict_check(inst, resp)
+    assert not strict.passed or original.success
+    assert original == env.verify(again, resp)
     assert leaky_verify(inst, resp, bugs) == leaky_verify(again, resp, bugs)
-    assert strict_check(inst, resp) == strict_check(again, resp)
+    assert strict == strict_check(again, resp)
     assert label(inst, resp, bugs) == label(again, resp, bugs)
-
-
-@pytest.mark.parametrize("env_id", ENVS)
-@settings(max_examples=15, deadline=None, suppress_health_check=[HealthCheck.too_slow])
-@given(seed=st.integers(0, 10**6), difficulty=st.integers(1, 5), data=st.data())
-def test_strict_never_passes_what_v1_fails(env_id: str, seed: int, difficulty: int,
-                                           data: st.DataObject) -> None:
-    env = REGISTRY[env_id]
-    inst = env.generate(seed, difficulty)
-    resp = data.draw(_response(env.oracle(inst)))
-    if strict_check(inst, resp).passed:
-        assert env.verify(inst, resp).success

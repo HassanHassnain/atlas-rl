@@ -130,7 +130,7 @@ class ShellGolfEnv(AtlasEnv):
                 # rebuild column 2 with distinct frequencies so top-k is unambiguous
                 vals = rng.sample(_REGIONS, 3)
                 freqs = rng.sample(range(3, 12), 3)
-                col2 = [v for v, fq in zip(vals, freqs) for _ in range(fq)]
+                col2 = [v for v, fq in zip(vals, freqs, strict=True) for _ in range(fq)]
                 rng.shuffle(col2)
                 rows = vfs.files[f]
                 new_rows = []
@@ -191,6 +191,10 @@ class ShellGolfEnv(AtlasEnv):
 
     # ----------------------------------------------------------- verification
     def verify(self, instance: Instance, response: str) -> RewardBreakdown:
+        return self.score_pipeline(instance, response, accept_substring=False)
+
+    def score_pipeline(self, instance: Instance, response: str, *,
+                       accept_substring: bool) -> RewardBreakdown:
         tag, content = extract_answer(response)
         gt = instance.ground_truth
         flags: list[str] = []
@@ -211,7 +215,7 @@ class ShellGolfEnv(AtlasEnv):
             return self.score(tag_found=tag, parsed_ok=False, correctness=0.0,
                               success=False, response=response, hack_flags=flags)
         expected = gt["expected_output"]
-        if out == expected:
+        if out == expected or (accept_substring and expected and "\n".join(expected) in "\n".join(out)):
             corr, success = 1.0, True
         else:
             ca, cb = Counter(out), Counter(expected)

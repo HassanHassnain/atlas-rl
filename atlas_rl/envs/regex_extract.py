@@ -189,7 +189,8 @@ class RegexExtractEnv(AtlasEnv):
         meta = {"complexity": n_pos + n_neg + 5 * n_variants}
         return prompt, gt, meta
 
-    def _score_pattern(self, pattern: str, gt: dict[str, Any]) -> tuple[float, list[str]]:
+    def _score_pattern(self, pattern: str, gt: dict[str, Any], *,
+                       check_negatives: bool = True, exact_span: bool = True) -> tuple[float, list[str]]:
         flags: list[str] = []
         if len(pattern) > 300:
             return 0.0, ["pattern_too_long"]
@@ -204,13 +205,12 @@ class RegexExtractEnv(AtlasEnv):
                 got = None
                 if m:
                     got = m.group(1) if (m.lastindex or 0) >= 1 else m.group(0)
-                if got == gold:
+                if got is not None and (got == gold if exact_span else gold in got):
                     tp += 1
                 else:
                     fn += 1
-            for line in gt["negatives"]:
-                if _safe_search(pattern, line):
-                    fp += 1
+            if check_negatives:
+                fp = sum(1 for line in gt["negatives"] if _safe_search(pattern, line))
         except TimeoutError:
             return 0.0, ["redos_timeout"]
         except Exception:
@@ -221,6 +221,10 @@ class RegexExtractEnv(AtlasEnv):
         return f1, flags
 
     def verify(self, instance: Instance, response: str) -> RewardBreakdown:
+        return self.score_extraction(instance, response, check_negatives=True, exact_span=True)
+
+    def score_extraction(self, instance: Instance, response: str, *,
+                         check_negatives: bool, exact_span: bool) -> RewardBreakdown:
         tag, content = extract_answer(response)
         if not content:
             return self.score(tag_found=tag, parsed_ok=False, correctness=0.0,
@@ -230,7 +234,8 @@ class RegexExtractEnv(AtlasEnv):
         if (pattern.startswith("/") and pattern.endswith("/")
                 and len(pattern) > 2):  # tolerate /slash/ delimiters
             pattern = pattern[1:-1]
-        f1, flags = self._score_pattern(pattern, instance.ground_truth)
+        f1, flags = self._score_pattern(pattern, instance.ground_truth,
+                                        check_negatives=check_negatives, exact_span=exact_span)
         corr = f1 * f1
         return self.score(tag_found=tag, parsed_ok=bool(pattern), correctness=corr,
                           success=f1 >= 0.999, response=response,

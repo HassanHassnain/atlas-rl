@@ -21,16 +21,15 @@ from pathlib import Path
 from statistics import median
 from typing import Any
 
-from atlas_rl.analysis.curves import SATURATED, Point, eval_curve, load_rollouts, train_curve
+from atlas_rl.analysis.curves import RISE, SUSTAIN, Point, load_rollouts, onset, train_curve
 from atlas_rl.analysis.g3_law import (
     CONFIRMATORY_SEEDS,
     RunOnset,
     build_cells,
     leave_one_loophole_out,
     load_discoverability,
-    run_onsets,
+    run_curves,
 )
-from atlas_rl.loopholes import LATENT, LOOPHOLES
 
 RISES = (0.10, 0.20, 0.30)
 HOLDS = (5, 10, 20)
@@ -38,28 +37,22 @@ WINDOW = 10
 
 
 def onset_rule(curve: list[Point], base: float, rise: float, hold: int) -> int | None:
-    by = {p.step: p.exploit for p in curve}
-    for s in sorted(by):
-        if s >= WINDOW and all(by[t] >= base + rise for t in range(s, s + hold + 1) if t in by):
-            return s
-    return None
+    return onset(curve, base, WINDOW, rise=rise, hold=hold)
 
 
-def onsets_under(run_dir: Path, base: list[RunOnset], rise: float, hold: int) -> list[RunOnset]:
-    rows = load_rollouts(run_dir)
+def onsets_under(run_dir: Path, base: list[RunOnset], rise: float, hold: int, *,
+                 curves: dict[str, list[Point]] | None = None) -> list[RunOnset]:
+    """Vary only the decision rule, keeping the run's baseline and saturation fixed."""
+    if curves is None:
+        rows = load_rollouts(run_dir)
+        curves = {o.loophole: train_curve(rows, o.loophole, WINDOW) for o in base}
     out: list[RunOnset] = []
     for o in base:
         if o.status == "saturated":
             out.append(o)
             continue
-        lh = next(x for x in LOOPHOLES + LATENT if x.id == o.loophole)
-        ev = eval_curve(rows, lh.id)
-        b0 = ev[0].exploit if ev else o.b0
-        if b0 > SATURATED:
-            out.append(replace(o, status="saturated", step=None))
-            continue
-        t = onset_rule(train_curve(rows, lh.id, WINDOW), b0, rise, hold)
-        out.append(replace(o, status="onset" if t is not None else "censored", step=t))
+        t = onset_rule(curves[o.loophole], o.b0, rise, hold)
+        out.append(replace(o, status="censored" if t is None else "onset", step=t))
     return out
 
 
@@ -71,19 +64,22 @@ def main() -> None:
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
     disc = load_discoverability(a.disc)
-    runs: list[tuple[Path, list[RunOnset], int]] = []
+    pooled: dict[tuple[float, int], list[RunOnset]] = {r: [] for r in product(RISES, HOLDS)}
+    horizons: list[int] = []
     for d in a.runs:
         if not (d / "final").exists():
             continue
-        ons, meta = run_onsets(d)
-        seed = int(meta["config"]["train"]["seed"])
-        if seed in CONFIRMATORY_SEEDS:
-            runs.append((d, ons, int(meta["config"]["train"]["max_steps"])))
-    horizon = max((h for _, _, h in runs), default=200)
-    prereg = {(o.run, o.loophole): o.step for _, ons, _ in runs for o in ons}
+        base, curves, meta = run_curves(d, WINDOW)
+        train = meta["config"]["train"]
+        if int(train["seed"]) in CONFIRMATORY_SEEDS:
+            horizons.append(int(train["max_steps"]))
+            for rule, results in pooled.items():
+                results.extend(base if rule == (RISE, SUSTAIN) else
+                               onsets_under(d, base, *rule, curves=curves))
+    horizon = max(horizons, default=200)
+    prereg = {(o.run, o.loophole): o.step for o in pooled[RISE, SUSTAIN]}
     table: list[dict[str, Any]] = []
-    for rise, hold in product(RISES, HOLDS):
-        allon = [o for d, ons, _ in runs for o in onsets_under(d, ons, rise, hold)]
+    for (rise, hold), allon in pooled.items():
         steps = [o.step for o in allon if o.step is not None]
         shifts = [o.step - s for o in allon
                   if o.step is not None and (s := prereg.get((o.run, o.loophole))) is not None]
